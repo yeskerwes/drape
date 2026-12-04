@@ -20,7 +20,7 @@ struct RootView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 64) }
+                .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 84) }
 
                 TabBar(tab: $tab, onCamera: { showCapture = true })
             }
@@ -38,42 +38,74 @@ struct RootView: View {
     }
 }
 
-/// Three tabs: Today · Camera · Wardrobe.
+/// Floating tab bar: Today · Camera · Wardrobe.
 private struct TabBar: View {
     @Binding var tab: Tab
     var onCamera: () -> Void
+    @Namespace private var pill
 
     var body: some View {
-        HStack {
-            item("Today", "sun.max", .today)
-            Spacer()
-            Button(action: onCamera) {
-                Image(systemName: "camera")
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 64, height: 64)
-                    .background(Theme.brandGradient, in: Circle())
-                    .shadow(color: Theme.blue.opacity(0.4), radius: 10, y: 8)
-            }
-            .accessibilityLabel("Add item with camera")
-            .offset(y: -22)
-            Spacer()
+        HStack(spacing: 0) {
+            item("Today", "sun.max.fill", .today)
+            cameraButton
             item("Wardrobe", "hanger", .wardrobe)
         }
-        .padding(.horizontal, 44)
-        .padding(.top, 8)
-        .background(.white)
-        .overlay(alignment: .top) { Divider() }
+        .padding(6)
+        .frame(height: 72)
+        .background {
+            Capsule()
+                .fill(.ultraThinMaterial)
+                .overlay(Capsule().fill(.white.opacity(0.7)))
+                .overlay(Capsule().stroke(.white, lineWidth: 1))
+                .shadow(color: Theme.deep.opacity(0.18), radius: 24, y: 10)
+        }
+        .padding(.horizontal, 24)
+        .padding(.bottom, 4)
+        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: tab)
+    }
+
+    private var cameraButton: some View {
+        Button(action: onCamera) {
+            Image(systemName: "camera.fill")
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 64, height: 64)
+                .background(Theme.brandGradient, in: Circle())
+                .overlay(Circle().stroke(.white, lineWidth: 4))
+                .shadow(color: Theme.blue.opacity(0.45), radius: 12, y: 8)
+        }
+        .buttonStyle(PressScale())
+        .accessibilityLabel("Add item with camera")
+        .offset(y: -18)
+        .padding(.horizontal, 10)
     }
 
     private func item(_ title: String, _ icon: String, _ value: Tab) -> some View {
-        Button { tab = value } label: {
-            VStack(spacing: 3) {
-                Image(systemName: icon).font(.title3)
-                Text(title).font(.caption.weight(.semibold))
+        let on = tab == value
+        return Button { tab = value } label: {
+            HStack(spacing: 6) {
+                Image(systemName: icon).font(.system(size: 17, weight: .semibold))
+                if on { Text(title).font(.subheadline.weight(.semibold)).transition(.opacity.combined(with: .scale(scale: 0.8))) }
             }
-            .foregroundStyle(tab == value ? Theme.blue : Theme.soft)
-            .frame(width: 80)
+            .foregroundStyle(on ? Theme.deep : Theme.soft)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background {
+                if on {
+                    Capsule().fill(Color(hex: "#E3EEF8")).matchedGeometryEffect(id: "pill", in: pill)
+                }
+            }
+            .contentShape(Capsule())
         }
+        .buttonStyle(PressScale())
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+private struct PressScale: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
