@@ -58,5 +58,5 @@ async def today(lat: float, lon: float, occasion: str = "everyday", db: Session 
     bottom = next(iter(_rank(db, best_top, "bottom", temp, occasion, 1)), None)
     shoes = next(iter(_rank(db, best_top, "shoes", temp, occasion, 1)), None)
     top_s = Suggestion(item=ItemOut.model_validate(best_top), score=1.0, reason=f"Picked for {temp:.0f}°.")
-    explanation = " ".join(s.reason for s in (bottom, shoes) if s)
+    explanation = " ".join(dict.fromkeys(s.reason for s in (bottom, shoes) if s))  # no repeated sentences
     return TodayOut(weather=weather, top=top_s, bottom=bottom, shoes=shoes, explanation=explanation)
