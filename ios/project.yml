@@ -1,0 +1,24 @@
+# Generate the Xcode project:  brew install xcodegen && xcodegen
+name: Drape
+options:
+  bundleIdPrefix: com.drape
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  Drape:
+    type: application
+    platform: iOS
+    sources: [Drape]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.drape.app
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+    info:
+      path: Drape/Info.plist
+      properties:
+        UILaunchScreen: {}
+        NSCameraUsageDescription: DRAPE uses the camera to add clothes to your wardrobe.
+        NSPhotoLibraryUsageDescription: DRAPE lets you add clothes from your photos.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true

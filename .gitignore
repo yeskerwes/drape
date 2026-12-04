@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.env
+backend/uploads/
+.pytest_cache/
+
+# ML
+ml/data/
+ml/checkpoints/
+*.pt
+*.onnx
+
+# Xcode
+ios/*.xcodeproj/
+ios/build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+
+# macOS
+.DS_Store
