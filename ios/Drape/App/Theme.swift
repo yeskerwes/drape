@@ -8,6 +8,7 @@ enum Theme {
     static let soft = Color(hex: "#4A5A70")
     static let paper = Color(hex: "#F4F8FC")
     static let line = Color(hex: "#D3DFEC")
+    static let muted = Color(hex: "#9AA9BE")
 
     static let brandGradient = LinearGradient(
         colors: [Color(hex: "#4AA8EE"), Color(hex: "#2E6DB8"), deep],
