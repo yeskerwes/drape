@@ -1,85 +1,154 @@
 import SwiftUI
 
-/// Mannequin wears the new top; user taps bottoms and shoes to try them on.
+/// Your photographed top stays fixed (Change retakes it). The model suggests 3–4 bottoms and shoes;
+/// flip through them with ← → and keep the ones you own.
 struct BuilderView: View {
     let top: Item
-    var onDone: () -> Void
+    var onCancel: () -> Void
+    var onChangeTop: () -> Void
+    var onSave: (_ bottom: Item, _ shoes: Item) -> Void
     @EnvironmentObject private var store: WardrobeStore
-    @State private var rec: Recommendation?
-    @State private var slot: Slot = .bottom
-    @State private var bottom: Suggestion?
-    @State private var shoes: Suggestion?
-    @State private var name = ""
-    @State private var occasion = "everyday"
+    @State private var bottoms: [Suggestion] = []
+    @State private var shoes: [Suggestion] = []
+    @State private var b = 0
+    @State private var s = 0
+    @State private var loading = true
 
     var body: some View {
-        VStack(spacing: 12) {
-            MannequinView(gender: store.gender, top: top, bottom: bottom?.item, shoes: shoes?.item)
-                .frame(maxWidth: .infinity).frame(height: 340)
-                .padding(.vertical, 8)
-                .background(Theme.stageGradient, in: RoundedRectangle(cornerRadius: 28))
+        VStack(spacing: 0) {
+            EditorHeader(title: "Build your look", onCancel: onCancel, onShuffle: shuffle)
 
-            if let reason = [bottom?.reason, shoes?.reason].compactMap({ $0 }).first {
-                Label(reason, systemImage: "lightbulb")
-                    .font(.footnote).foregroundStyle(Theme.deep)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(10).background(.white, in: RoundedRectangle(cornerRadius: 14))
-            }
-
-            Picker("Garment", selection: $slot) {
-                Text("Bottoms").tag(Slot.bottom)
-                Text("Shoes").tag(Slot.shoes)
-            }
-            .pickerStyle(.segmented)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(slot == .bottom ? rec?.bottoms ?? [] : rec?.shoes ?? [], id: \.item.id) { s in
-                        let on = (slot == .bottom ? bottom : shoes)?.item.id == s.item.id
-                        Button {
-                            if slot == .bottom { bottom = s } else { shoes = s }
-                        } label: {
-                            VStack(spacing: 4) {
-                                RoundedRectangle(cornerRadius: 10).fill(Color(hex: s.item.colorHex)).frame(width: 44, height: 44)
-                                Text(s.item.title).font(.caption.weight(.semibold)).lineLimit(1)
-                                Text(s.item.isBasic ? "Basic" : "Yours").font(.caption2).foregroundStyle(Theme.soft)
-                            }
-                            .frame(width: 96).padding(.vertical, 8)
-                            .background(.white, in: RoundedRectangle(cornerRadius: 18))
-                            .overlay(RoundedRectangle(cornerRadius: 18).stroke(on ? Theme.blue : Theme.line, lineWidth: 2))
-                        }
-                        .foregroundStyle(Theme.ink)
+            VStack(spacing: 4) {
+                ItemSticker(item: top).frame(height: 150)
+                HStack(spacing: 8) {
+                    (Text(top.title).foregroundStyle(Theme.ink) + Text("  ·  your top").foregroundStyle(Theme.muted))
+                        .font(.system(size: 14, weight: .bold))
+                    Button(action: onChangeTop) {
+                        Label("Change", systemImage: "camera")
+                            .font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.blue)
+                            .padding(.horizontal, 12).frame(height: 28)
+                            .background(Theme.tint, in: Capsule())
                     }
+                    .accessibilityLabel("Change top — take a new photo")
+                }
+            }
+            .padding(.bottom, 14)
+
+            if loading {
+                ProgressView().controlSize(.large).frame(maxHeight: .infinity)
+            } else {
+                CarouselRow(items: bottoms.map(\.item), index: $b, height: 210, label: "bottom", tag: { tag(bottoms[$0]) })
+                    .padding(.bottom, 14)
+                CarouselRow(items: shoes.map(\.item), index: $s, height: 104, label: "shoes", tag: { tag(shoes[$0]) })
+                if let why = bottoms[safe: b]?.reason {
+                    Label(why, systemImage: "sparkles")
+                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.soft)
+                        .padding(.top, 10).padding(.horizontal, 24)
                 }
             }
 
             Spacer(minLength: 0)
-            Button("Save look") { Task { await save() } }
-                .buttonStyle(PrimaryButtonStyle())
-                .disabled(bottom == nil || shoes == nil)
+            Button {
+                if let bi = bottoms[safe: b]?.item, let si = shoes[safe: s]?.item { onSave(bi, si) }
+            } label: { Label("Save look", systemImage: "checkmark") }
+                .buttonStyle(WidePillStyle())
+                .disabled(bottoms.isEmpty || shoes.isEmpty)
+                .padding(.horizontal, 20).padding(.bottom, 12)
         }
-        .padding(20)
-        .background(Theme.paper.ignoresSafeArea())
-        .navigationTitle("Build your look")
-        .navigationBarTitleDisplayMode(.inline)
+        .background(Theme.appBackground.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
         .task { await load() }
     }
 
+    private func tag(_ s: Suggestion) -> String { s.score >= 0.9 ? "Best match" : "Good" }
+
+    private func shuffle() {
+        if !bottoms.isEmpty { b = Int.random(in: 0..<bottoms.count) }
+        if !shoes.isEmpty { s = Int.random(in: 0..<shoes.count) }
+    }
+
     private func load() async {
+        guard loading else { return }
         do {
             let r = try await APIClient.shared.recommend(topId: top.id, lat: store.lat, lon: store.lon)
-            rec = r
-            bottom = r.bottoms.first
-            shoes = r.shoes.first
+            bottoms = Array(r.bottoms.prefix(4))
+            shoes = Array(r.shoes.prefix(4))
         } catch {
             store.errorMessage = error.localizedDescription
         }
+        loading = false
+    }
+}
+
+/// Name the look and tag the occasion.
+struct SaveLookView: View {
+    let top: Item
+    let bottom: Item
+    let shoes: Item
+    var onSaved: () -> Void
+    @EnvironmentObject private var store: WardrobeStore
+    @State private var name = ""
+    @State private var occasion = Catalog.occasions[0]
+    @State private var saving = false
+    @FocusState private var nameFocused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            BackHeader(title: "Save look")
+
+            CollageView(top: top, bottom: bottom, shoes: shoes)
+                .frame(height: 260)
+                .padding(.vertical, 20)
+                .collageCard()
+                .padding(.horizontal, 20).padding(.top, 4)
+
+            SectionLabel("Name").padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 8)
+            TextField("e.g. Library day", text: $name)
+                .font(.system(size: 17, weight: .semibold))
+                .focused($nameFocused)
+                .submitLabel(.done)
+                .padding(.horizontal, 16).frame(height: 54)
+                .background(.white, in: RoundedRectangle(cornerRadius: 18))
+                .overlay(RoundedRectangle(cornerRadius: 18).stroke(nameFocused ? Theme.blue : .clear, lineWidth: 2))
+                .shadow(color: Theme.blue.opacity(0.1), radius: 10, y: 8)
+                .padding(.horizontal, 20)
+
+            SectionLabel("Occasion").padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 8)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                ForEach(Catalog.occasions, id: \.self) { o in
+                    let on = occasion == o
+                    let c = Theme.occasionColors(o)
+                    Button(o.capitalized) { occasion = o }
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(on ? c.fg : Theme.soft)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(on ? c.bg : .white, in: RoundedRectangle(cornerRadius: 18))
+                        .overlay(RoundedRectangle(cornerRadius: 18).stroke(on ? c.fg : .clear, lineWidth: 2))
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, 20)
+
+            Spacer(minLength: 0)
+            Button(saving ? "Saving…" : "Save to Wardrobe") { Task { await save() } }
+                .buttonStyle(WidePillStyle())
+                .disabled(saving)
+                .padding(.horizontal, 20).padding(.bottom, 12)
+        }
+        .background(Theme.appBackground.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
     }
 
     private func save() async {
-        guard let bottom, let shoes else { return }
-        let input = LookInput(name: name.isEmpty ? "\(top.title) look" : name, occasion: occasion,
-                              topId: top.id, bottomId: bottom.item.id, shoesId: shoes.item.id)
-        if await store.save(input) != nil { onDone() }
+        saving = true
+        defer { saving = false }
+        let title = name.trimmingCharacters(in: .whitespaces)
+        let input = LookInput(name: title.isEmpty ? "\(top.title) look" : title, occasion: occasion,
+                              topId: top.id, bottomId: bottom.id, shoesId: shoes.id)
+        if await store.save(input) != nil { onSaved() }
     }
+}
+
+extension Array {
+    subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
 }

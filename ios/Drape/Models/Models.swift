@@ -4,12 +4,6 @@ enum Slot: String, Codable, CaseIterable {
     case top, bottom, shoes
 }
 
-enum Gender: String, CaseIterable, Identifiable {
-    case male, female
-    var id: String { rawValue }
-    var title: String { rawValue.capitalized }
-}
-
 struct Item: Codable, Identifiable, Hashable {
     let id: Int
     var slot: Slot
@@ -70,10 +64,11 @@ struct Today: Codable {
 }
 
 enum Catalog {
-    static let categories: [String] = ["sweater", "hoodie", "shirt", "t-shirt", "jacket"]
+    /// Tops the app can recognize (photos are tops only).
+    static let categories: [String] = ["sweater", "hoodie", "shirt", "t-shirt"]
     static let colors: [(name: String, hex: String)] = [
         ("black", "#1F2329"), ("navy", "#22344F"), ("grey", "#8C949E"),
         ("white", "#F3F3F0"), ("beige", "#C9AE84"), ("light blue", "#BFD6EE"),
     ]
-    static let occasions = ["study", "walk", "date", "sport"]
+    static let occasions = ["study", "work", "walk", "date", "sport"]
 }

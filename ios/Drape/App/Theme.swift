@@ -30,6 +30,7 @@ enum Theme {
         case "walk": (Color(hex: "#E3F6E8"), Color(hex: "#2F7D4B"))
         case "date": (Color(hex: "#FDE4EE"), Color(hex: "#B03A6A"))
         case "sport": (Color(hex: "#FFE3CC"), Color(hex: "#A8571F"))
+        case "work": (Color(hex: "#ECE8FB"), Color(hex: "#5B44B0"))
         default: (Color(hex: "#E4F1FE"), blue) // study and anything else
         }
     }

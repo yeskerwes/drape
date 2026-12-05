@@ -1,79 +1,141 @@
 import PhotosUI
 import SwiftUI
 
-/// Camera / gallery -> recognized item -> dress the mannequin -> save look.
+/// Camera / gallery → your item (background removed) → pick bottoms & shoes → save look.
 struct CaptureFlow: View {
-    var onDone: () -> Void
+    /// Called when the flow closes; `true` if a look was saved.
+    var onDone: (Bool) -> Void
     @EnvironmentObject private var store: WardrobeStore
+    @State private var path: [Route] = []
     @State private var showCamera = false
     @State private var galleryPick: PhotosPickerItem?
-    @State private var uploading = false
-    @State private var recognized: Item?
+    @State private var working = false
+    @State private var lastPhoto: UIImage?
+
+    enum Route: Hashable {
+        case item(Item, confidence: Double)
+        case build(Item)
+        case save(top: Item, bottom: Item, shoes: Item)
+    }
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 20) {
+        NavigationStack(path: $path) {
+            camera
+                .navigationDestination(for: Route.self) { route in
+                    switch route {
+                    case let .item(item, confidence):
+                        RecognizedView(item: item, confidence: confidence, photo: lastPhoto,
+                                       onRetake: { path.removeAll() },
+                                       onNext: { path.append(.build($0)) })
+                    case let .build(top):
+                        BuilderView(top: top,
+                                    onCancel: { onDone(false) },
+                                    onChangeTop: { path.removeAll() },
+                                    onSave: { b, s in path.append(.save(top: top, bottom: b, shoes: s)) })
+                    case let .save(top, bottom, shoes):
+                        SaveLookView(top: top, bottom: bottom, shoes: shoes) { onDone(true) }
+                    }
+                }
+        }
+    }
+
+    // MARK: Camera screen
+
+    private var camera: some View {
+        VStack(spacing: 0) {
+            HStack {
+                circleButton("xmark", "Close") { onDone(false) }
                 Spacer()
-                Image(systemName: "tshirt").font(.system(size: 80)).foregroundStyle(.white.opacity(0.9))
-                Text("Snap a top").font(.title2.weight(.bold)).foregroundStyle(.white)
-                Text("One item · plain background · good light").foregroundStyle(.white.opacity(0.75))
+                Text("Snap a top").font(.system(size: 18, weight: .heavy)).foregroundStyle(Theme.ink)
                 Spacer()
-                if uploading { ProgressView().tint(.white) }
-                HStack {
-                    PhotosPicker(selection: $galleryPick, matching: .images) {
-                        controlLabel("Gallery", "photo.on.rectangle")
-                    }
+                circleButton("bolt", "Flash") {}.hidden()
+            }
+            .padding(.horizontal, 20).frame(height: 56)
+
+            ZStack {
+                RoundedRectangle(cornerRadius: 36)
+                    .fill(RadialGradient(colors: [Color(hex: "#EFE4D4"), Color(hex: "#D7C6AE")],
+                                         center: UnitPoint(x: 0.3, y: 0.2), startRadius: 10, endRadius: 420))
+                FrameCorners().padding(.horizontal, 36).padding(.vertical, 74)
+                VStack {
+                    Text("Place the top inside the frame")
+                        .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                        .padding(.horizontal, 16).padding(.vertical, 9)
+                        .background(Theme.ink.opacity(0.55), in: Capsule())
+                        .padding(.top, 20)
                     Spacer()
-                    Button { showCamera = true } label: {
-                        Circle().fill(Theme.brandGradient).frame(width: 64, height: 64)
-                            .padding(6).overlay(Circle().stroke(.white, lineWidth: 4))
+                    Text("One item · plain background · good light")
+                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.ink.opacity(0.6))
+                        .padding(.bottom, 22)
+                }
+                if working {
+                    VStack(spacing: 12) {
+                        ProgressView().controlSize(.large).tint(Theme.blue)
+                        Text("Cutting it out…").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.ink)
                     }
-                    .accessibilityLabel("Take photo")
-                    Spacer()
-                    controlLabel("", "").hidden()
-                }
-                .padding(.horizontal, 28)
-            }
-            .padding(.bottom, 24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(hex: "#0B1626").ignoresSafeArea())
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Close", action: onDone).foregroundStyle(.white)
+                    .padding(28)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24))
                 }
             }
-            .sheet(isPresented: $showCamera) { CameraPicker { upload($0) }.ignoresSafeArea() }
-            .onChange(of: galleryPick) { _, pick in
-                guard let pick else { return }
-                Task {
-                    if let data = try? await pick.loadTransferable(type: Data.self), let img = UIImage(data: data) {
-                        upload(img)
-                    }
+            .padding(.horizontal, 20)
+
+            HStack {
+                PhotosPicker(selection: $galleryPick, matching: .images) {
+                    Image(systemName: "photo.on.rectangle")
+                        .font(.system(size: 20, weight: .semibold)).foregroundStyle(Theme.blue)
+                        .frame(width: 56, height: 56)
+                        .background(.white, in: RoundedRectangle(cornerRadius: 18))
+                        .shadow(color: Theme.blue.opacity(0.12), radius: 10, y: 8)
                 }
+                .accessibilityLabel("Choose from gallery")
+                Spacer()
+                Button { showCamera = true } label: {
+                    Circle().fill(Theme.brandGradient).frame(width: 70, height: 70)
+                        .padding(6)
+                        .overlay(Circle().stroke(.white, lineWidth: 5))
+                        .shadow(color: Theme.deep.opacity(0.35), radius: 12, y: 10)
+                }
+                .accessibilityLabel("Take photo")
+                Spacer()
+                Color.clear.frame(width: 56, height: 56)
             }
-            .navigationDestination(item: $recognized) { item in
-                RecognizedView(item: item, onDone: onDone)
+            .padding(.horizontal, 32).padding(.vertical, 22)
+            .disabled(working)
+        }
+        .background(Theme.appBackground.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $showCamera) { CameraPicker { process($0) }.ignoresSafeArea() }
+        .onChange(of: galleryPick) { _, pick in
+            guard let pick else { return }
+            galleryPick = nil
+            Task {
+                if let data = try? await pick.loadTransferable(type: Data.self), let img = UIImage(data: data) { process(img) }
             }
         }
     }
 
-    private func controlLabel(_ title: String, _ icon: String) -> some View {
-        VStack(spacing: 6) {
-            Image(systemName: icon).font(.title2).frame(width: 52, height: 52)
-                .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
-            Text(title).font(.caption.weight(.semibold))
+    private func circleButton(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.ink)
+                .frame(width: 44, height: 44)
+                .background(.white, in: Circle())
+                .shadow(color: Theme.blue.opacity(0.12), radius: 8, y: 6)
         }
-        .foregroundStyle(.white)
+        .accessibilityLabel(label)
     }
 
-    private func upload(_ image: UIImage) {
-        uploading = true
+    /// Cut the background out on the phone, send the photo to the API, keep the sticker for this item.
+    private func process(_ image: UIImage) {
+        working = true
         Task {
-            defer { uploading = false }
+            defer { working = false }
+            async let cutout = StickerStore.cutOut(image)
             do {
                 let result = try await APIClient.shared.uploadPhoto(image, hint: "sweater")
+                if let sticker = await cutout { StickerStore.shared.save(sticker, for: result.item.id) }
                 store.items.insert(result.item, at: 0)
-                recognized = result.item
+                lastPhoto = image
+                path.append(.item(result.item, confidence: result.confidence))
             } catch {
                 store.errorMessage = error.localizedDescription
             }
@@ -81,66 +143,185 @@ struct CaptureFlow: View {
     }
 }
 
-/// "We see: Sweater · Black". Fix category or color in one tap.
+// MARK: - Your item
+
+/// The cut-out sticker of the photo, with its type and color. Both can be fixed in one tap.
 struct RecognizedView: View {
     @State var item: Item
-    var onDone: () -> Void
+    let confidence: Double
+    let photo: UIImage?
+    var onRetake: () -> Void
+    var onNext: (Item) -> Void
     @EnvironmentObject private var store: WardrobeStore
-    @State private var goBuild = false
+
+    private let types: [(label: String, category: String)] = [("Sweater", "sweater"), ("Hoodie", "hoodie"), ("Shirt", "shirt"), ("T-shirt", "t-shirt")]
+    private var hasCutout: Bool { StickerStore.shared.image(for: item.id) != nil }
+    private var badgeText: String {
+        let sure = confidence > 0 ? "\(Int(confidence * 100))% sure" : nil
+        return [hasCutout ? "Background removed" : nil, sure].compactMap { $0 }.joined(separator: " · ").nonEmpty ?? "Check the type and color"
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("We see").foregroundStyle(Theme.soft)
-            Text("\(item.category.capitalized) · \(item.colorName.capitalized)").font(.largeTitle.weight(.bold))
+        VStack(spacing: 0) {
+            BackHeader(title: "Your item")
 
-            Text("Not right? Fix it in one tap").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft)
-            FlowChips(options: Catalog.categories, selected: item.category) { fix(category: $0) }
-
-            Text("Color").font(.footnote.weight(.semibold)).foregroundStyle(Theme.soft)
-            HStack(spacing: 12) {
-                ForEach(Catalog.colors, id: \.name) { c in
-                    Button { fix(color: c.name) } label: {
-                        Circle().fill(Color(hex: c.hex)).frame(width: 36, height: 36)
-                            .overlay(Circle().stroke(.black.opacity(0.1)))
-                            .padding(3)
-                            .overlay(Circle().stroke(item.colorName == c.name ? Theme.blue : .clear, lineWidth: 3))
-                    }
-                    .accessibilityLabel(c.name)
+            ZStack {
+                ItemSticker(item: item).frame(height: 200)
+                if let photo {
+                    Image(uiImage: photo).resizable().scaledToFill()
+                        .frame(width: 64, height: 76).clipShape(RoundedRectangle(cornerRadius: 16))
+                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white, lineWidth: 4))
+                        .rotationEffect(.degrees(-5))
+                        .shadow(color: Color(hex: "#3C2814").opacity(0.18), radius: 9, y: 8)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .padding(16)
+                        .accessibilityLabel("Your photo")
                 }
+                HStack(spacing: 6) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .symbolRenderingMode(.palette).foregroundStyle(.white, Color(hex: "#2F7D4B"))
+                    Text(badgeText)
+                }
+                    .font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(.white, in: Capsule())
+                    .shadow(color: .black.opacity(0.1), radius: 9, y: 8)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .padding(.bottom, 14)
             }
-            Spacer()
-            Button("Dress the mannequin") { goBuild = true }.buttonStyle(PrimaryButtonStyle())
+            .frame(height: 300)
+            .collageCard()
+            .padding(.horizontal, 20).padding(.top, 6)
+
+            VStack(alignment: .leading, spacing: 10) {
+                SectionLabel("Type")
+                FlowLayout(spacing: 8) {
+                    ForEach(types, id: \.category) { t in
+                        let on = item.category.lowercased() == t.category
+                        Button(t.label) { fix(category: t.category) }
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(on ? .white : Theme.soft)
+                            .padding(.horizontal, 15).frame(height: 38)
+                            .background(on ? Theme.blue : Color(hex: "#EEF4FB"), in: Capsule())
+                            .accessibilityAddTraits(on ? .isSelected : [])
+                    }
+                }
+                HStack(spacing: 0) {
+                    SectionLabel("Color · ")
+                    Text(item.colorName.capitalized).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.ink)
+                }
+                .padding(.top, 6)
+                HStack(spacing: 10) {
+                    ForEach(Catalog.colors, id: \.name) { c in
+                        let on = item.colorName.lowercased() == c.name
+                        Button { fix(color: c.name) } label: {
+                            Circle().fill(Color(hex: c.hex)).frame(width: 34, height: 34)
+                                .overlay(Circle().stroke(.black.opacity(0.12)))
+                                .padding(3)
+                                .overlay(Circle().stroke(on ? Theme.blue : .clear, lineWidth: 3))
+                        }
+                        .accessibilityLabel(c.name)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                    }
+                }
+                Text("Wrong? Tap the right type or color.")
+                    .font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.soft)
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.white, in: RoundedRectangle(cornerRadius: 28))
+            .shadow(color: Theme.blue.opacity(0.1), radius: 14, y: 10)
+            .padding(.horizontal, 20).padding(.top, 16)
+
+            Spacer(minLength: 0)
+
+            HStack(spacing: 10) {
+                Button("Retake", action: onRetake).buttonStyle(SoftPillStyle())
+                Button("Find matches") { onNext(item) }.buttonStyle(WidePillStyle())
+            }
+            .padding(.horizontal, 20).padding(.bottom, 12)
         }
-        .padding(24)
-        .background(Theme.paper.ignoresSafeArea())
-        .navigationDestination(isPresented: $goBuild) { BuilderView(top: item, onDone: onDone) }
+        .background(Theme.appBackground.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
     }
 
     private func fix(category: String? = nil, color: String? = nil) {
         Task {
-            do { item = try await APIClient.shared.fixItem(id: item.id, category: category, colorName: color) }
-            catch { store.errorMessage = error.localizedDescription }
+            do {
+                item = try await APIClient.shared.fixItem(id: item.id, category: category, colorName: color)
+                if let i = store.items.firstIndex(where: { $0.id == item.id }) { store.items[i] = item }
+            } catch {
+                store.errorMessage = error.localizedDescription
+            }
         }
     }
 }
 
-struct FlowChips: View {
-    let options: [String]
-    let selected: String
-    var onPick: (String) -> Void
+private extension String {
+    var nonEmpty: String? { isEmpty ? nil : self }
+}
 
+struct SectionLabel: View {
+    let text: String
+    init(_ text: String) { self.text = text }
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(options, id: \.self) { o in
-                    Button(o.capitalized) { onPick(o) }
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 14).frame(height: 38)
-                        .foregroundStyle(o == selected ? .white : Theme.ink)
-                        .background(o == selected ? Theme.blue : .white, in: Capsule())
-                        .overlay(Capsule().stroke(o == selected ? Theme.blue : Theme.line))
-                }
+        Text(text.uppercased())
+            .font(.system(size: 12, weight: .bold)).kerning(1.4)
+            .foregroundStyle(Theme.muted)
+    }
+}
+
+/// Wraps chips onto new lines.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        rows(proposal.width ?? .infinity, subviews).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (i, p) in rows(bounds.width, subviews).points.enumerated() {
+            subviews[i].place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: .unspecified)
+        }
+    }
+
+    private func rows(_ width: CGFloat, _ subviews: Subviews) -> (points: [CGPoint], size: CGSize) {
+        var x: CGFloat = 0, y: CGFloat = 0, rowH: CGFloat = 0, maxX: CGFloat = 0
+        var pts: [CGPoint] = []
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > 0, x + s.width > width { x = 0; y += rowH + spacing; rowH = 0 }
+            pts.append(CGPoint(x: x, y: y))
+            x += s.width + spacing; rowH = max(rowH, s.height); maxX = max(maxX, x - spacing)
+        }
+        return (pts, CGSize(width: maxX, height: y + rowH))
+    }
+}
+
+/// Four white camera-frame corners.
+struct FrameCorners: View {
+    var body: some View {
+        ZStack {
+            ForEach(0..<4) { i in
+                CornerShape()
+                    .stroke(.white, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .frame(width: 34, height: 34)
+                    .rotationEffect(.degrees(Double(i) * 90))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity,
+                           alignment: [Alignment.topLeading, .topTrailing, .bottomTrailing, .bottomLeading][i])
             }
         }
+        .accessibilityHidden(true)
+    }
+}
+
+private struct CornerShape: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX, y: r.minY + 14))
+        p.addQuadCurve(to: CGPoint(x: r.minX + 14, y: r.minY), control: CGPoint(x: r.minX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        return p
     }
 }

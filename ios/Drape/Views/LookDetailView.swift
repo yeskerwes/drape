@@ -1,26 +1,35 @@
 import SwiftUI
 
-/// A saved look on the mannequin, with Edit.
+/// A saved look: the collage, its three items, and Edit.
 struct LookDetailView: View {
     @State var look: Look
-    @EnvironmentObject private var store: WardrobeStore
     @State private var editing = false
 
     var body: some View {
-        VStack(spacing: 14) {
-            MannequinView(gender: store.gender, top: look.top, bottom: look.bottom, shoes: look.shoes)
-                .frame(maxWidth: .infinity).frame(height: 440)
-                .padding(.vertical, 12)
-                .background(Theme.stageGradient, in: RoundedRectangle(cornerRadius: 28))
-            HStack { ForEach([look.top, look.bottom, look.shoes]) { ItemRow(item: $0) } }
-            Spacer()
-            Button { editing = true } label: { Label("Edit", systemImage: "pencil") }
-                .buttonStyle(PrimaryButtonStyle())
+        VStack(spacing: 0) {
+            BackHeader(title: look.name) { OccasionTag(occasion: look.occasion, size: 12) }
+
+            CollageView(look)
+                .frame(height: 290)
+                .padding(.vertical, 20)
+                .collageCard()
+                .padding(.horizontal, 20).padding(.top, 4)
+
+            VStack(spacing: 8) {
+                row(look.top, "Top")
+                row(look.bottom, "Bottom")
+                row(look.shoes, "Shoes")
+            }
+            .padding(.horizontal, 20).padding(.top, 16)
+
+            Spacer(minLength: 0)
+            Button { editing = true } label: { Label("Edit look", systemImage: "pencil") }
+                .buttonStyle(WidePillStyle())
+                .padding(.horizontal, 20).padding(.bottom, 12)
         }
-        .padding(20)
-        .background(Theme.paper.ignoresSafeArea())
-        .navigationTitle(look.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .safeAreaPadding(.bottom, CradleTabBar.contentInset) // shown inside a tab, above the tab bar
+        .background(Theme.appBackground.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
         .fullScreenCover(isPresented: $editing) {
             LookEditView(look: look) { updated in
                 if let updated { look = updated }
@@ -28,91 +37,72 @@ struct LookDetailView: View {
             }
         }
     }
+
+    private func row(_ item: Item, _ kind: String) -> some View {
+        HStack(spacing: 12) {
+            ItemSticker(item: item)
+                .frame(width: 46, height: 46)
+                .frame(width: 52, height: 52)
+                .background(Color(hex: "#F2F7FD"), in: RoundedRectangle(cornerRadius: 14))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(item.title).font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.ink)
+                Text(item.isBasic ? "\(kind) · starter set" : "\(kind) · your photo")
+                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted)
+            }
+            Spacer()
+        }
+        .padding(8).padding(.trailing, 6)
+        .background(.white, in: RoundedRectangle(cornerRadius: 20))
+        .shadow(color: Theme.blue.opacity(0.08), radius: 9, y: 8)
+        .accessibilityElement(children: .combine)
+    }
 }
 
-/// Clothes without the mannequin: swipe each row with ← →, then Save dresses the mannequin.
+/// Same carousel as the builder, but every row can change — top included.
 struct LookEditView: View {
     let look: Look
     var onClose: (Look?) -> Void
     @EnvironmentObject private var store: WardrobeStore
-    @State private var index: [Slot: Int] = [:]
+    @State private var t = 0
+    @State private var b = 0
+    @State private var s = 0
+    @State private var saving = false
+
+    private var tops: [Item] { store.items(in: .top) }
+    private var bottoms: [Item] { store.items(in: .bottom) }
+    private var shoes: [Item] { store.items(in: .shoes) }
 
     var body: some View {
-        VStack(spacing: 8) {
-            HStack {
-                Button("Cancel") { onClose(nil) }
-                Spacer()
-                Text("Edit look").font(.headline)
-                Spacer()
-                Button { shuffle() } label: { Image(systemName: "shuffle") }
-                    .accessibilityLabel("Shuffle")
-            }
-            .padding(.horizontal, 20)
-
-            row(.top, height: 190)
-            row(.bottom, height: 240)
-            row(.shoes, height: 80)
-
-            Spacer()
-            Button { Task { await save() } } label: { Label("Save and dress mannequin", systemImage: "checkmark") }
-                .buttonStyle(PrimaryButtonStyle())
-                .padding(.horizontal, 20)
+        VStack(spacing: 0) {
+            EditorHeader(title: "Edit look", onCancel: { onClose(nil) }, onShuffle: shuffle)
+            CarouselRow(items: tops, index: $t, height: 150, label: "top").padding(.bottom, 14)
+            CarouselRow(items: bottoms, index: $b, height: 210, label: "bottom").padding(.bottom, 14)
+            CarouselRow(items: shoes, index: $s, height: 104, label: "shoes")
+            Spacer(minLength: 0)
+            Button { Task { await save() } } label: { Label(saving ? "Saving…" : "Save look", systemImage: "checkmark") }
+                .buttonStyle(WidePillStyle())
+                .disabled(saving || tops.isEmpty || bottoms.isEmpty || shoes.isEmpty)
+                .padding(.horizontal, 20).padding(.bottom, 12)
         }
-        .padding(.vertical, 16)
-        .background(LinearGradient(colors: [.white, Color(hex: "#E3EEF8")], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+        .background(Theme.appBackground.ignoresSafeArea())
         .onAppear {
-            index[.top] = store.items(in: .top).firstIndex(of: look.top) ?? 0
-            index[.bottom] = store.items(in: .bottom).firstIndex(of: look.bottom) ?? 0
-            index[.shoes] = store.items(in: .shoes).firstIndex(of: look.shoes) ?? 0
-        }
-    }
-
-    private func current(_ slot: Slot) -> Item? {
-        let list = store.items(in: slot)
-        guard !list.isEmpty else { return nil }
-        return list[(index[slot] ?? 0) % list.count]
-    }
-
-    private func step(_ slot: Slot, _ by: Int) {
-        let n = store.items(in: slot).count
-        guard n > 0 else { return }
-        index[slot] = ((index[slot] ?? 0) + by + n) % n
-    }
-
-    private func row(_ slot: Slot, height: CGFloat) -> some View {
-        HStack {
-            arrow("chevron.left") { step(slot, -1) }
-            Spacer()
-            VStack(spacing: 6) {
-                // TODO: show the item's cut-out photo (imagePath) instead of a color block.
-                RoundedRectangle(cornerRadius: 20).fill(Color(hex: current(slot)?.colorHex ?? "#CCCCCC"))
-                    .frame(width: height * 0.8, height: height - 24)
-                    .shadow(color: Theme.deep.opacity(0.18), radius: 10, y: 8)
-                Text(current(slot)?.title ?? "—").font(.footnote.weight(.semibold))
-            }
-            Spacer()
-            arrow("chevron.right") { step(slot, 1) }
-        }
-        .padding(.horizontal, 24)
-        .frame(height: height)
-    }
-
-    private func arrow(_ icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon).font(.headline).foregroundStyle(Theme.deep)
-                .frame(width: 44, height: 44)
-                .background(.white, in: Circle())
-                .overlay(Circle().stroke(Theme.line))
+            t = tops.firstIndex { $0.id == look.top.id } ?? 0
+            b = bottoms.firstIndex { $0.id == look.bottom.id } ?? 0
+            s = shoes.firstIndex { $0.id == look.shoes.id } ?? 0
         }
     }
 
     private func shuffle() {
-        for slot in Slot.allCases { index[slot] = Int.random(in: 0..<max(store.items(in: slot).count, 1)) }
+        if !tops.isEmpty { t = Int.random(in: 0..<tops.count) }
+        if !bottoms.isEmpty { b = Int.random(in: 0..<bottoms.count) }
+        if !shoes.isEmpty { s = Int.random(in: 0..<shoes.count) }
     }
 
     private func save() async {
-        guard let t = current(.top), let b = current(.bottom), let s = current(.shoes) else { return }
-        let input = LookInput(name: look.name, occasion: look.occasion, topId: t.id, bottomId: b.id, shoesId: s.id)
-        onClose(await store.save(input, editing: look))
+        guard let ti = tops[safe: t], let bi = bottoms[safe: b], let si = shoes[safe: s] else { return }
+        saving = true
+        defer { saving = false }
+        let input = LookInput(name: look.name, occasion: look.occasion, topId: ti.id, bottomId: bi.id, shoesId: si.id)
+        if let saved = await store.save(input, editing: look) { onClose(saved) }
     }
 }
