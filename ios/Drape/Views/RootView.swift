@@ -6,21 +6,24 @@ struct RootView: View {
     @EnvironmentObject private var store: WardrobeStore
     @AppStorage("gender") private var gender: String = ""
     @State private var tab: Tab = .today
+    @AppStorage("introSeen") private var introSeen = false
     @State private var showCapture = false
 
     var body: some View {
-        if Gender(rawValue: gender) == nil {
-            OnboardingView { gender = $0.rawValue }
+        if !introSeen {
+            IntroView { withAnimation { introSeen = true } }
+        } else if Gender(rawValue: gender) == nil {
+            WelcomeView { g in withAnimation { gender = g.rawValue } }
         } else {
             ZStack(alignment: .bottom) {
                 Group {
                     switch tab {
-                    case .today: NavigationStack { TodayView() }
-                    case .wardrobe: NavigationStack { WardrobeView() }
+                    // Room for the floating tab bar, applied inside each stack so every screen respects it.
+                    case .today: NavigationStack { TodayView().safeAreaPadding(.bottom, 84) }
+                    case .wardrobe: NavigationStack { WardrobeView().safeAreaPadding(.bottom, 84) }
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 84) }
 
                 TabBar(tab: $tab, onCamera: { showCapture = true })
             }
