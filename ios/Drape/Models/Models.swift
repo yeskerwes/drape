@@ -75,5 +75,5 @@ enum Catalog {
         ("black", "#1F2329"), ("navy", "#22344F"), ("grey", "#8C949E"),
         ("white", "#F3F3F0"), ("beige", "#C9AE84"), ("light blue", "#BFD6EE"),
     ]
-    static let occasions = ["everyday", "study", "work", "evening"]
+    static let occasions = ["study", "walk", "date", "sport"]
 }
