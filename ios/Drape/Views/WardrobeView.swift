@@ -64,6 +64,7 @@ struct WardrobeView: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 4)
         }
+        .scrollClipDisabled() // let chip shadows spill out instead of being cut into a hard line
     }
 
     private func chip(_ title: String, value: String?) -> some View {
