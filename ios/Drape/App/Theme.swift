@@ -14,6 +14,26 @@ enum Theme {
         colors: [Color(hex: "#4AA8EE"), Color(hex: "#2E6DB8"), deep],
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
+    /// Style C background behind every screen: light blue at the top, warm peach at the bottom.
+    static let appBackground = LinearGradient(
+        stops: [
+            .init(color: Color(hex: "#E4F1FE"), location: 0),
+            .init(color: Color(hex: "#F5F9FF"), location: 0.6),
+            .init(color: Color(hex: "#FFF8F1"), location: 1)
+        ],
+        startPoint: .top, endPoint: .bottom
+    )
+
+    /// Occasion tag colors from the style guide: (background, text).
+    static func occasionColors(_ occasion: String) -> (bg: Color, fg: Color) {
+        switch occasion.lowercased() {
+        case "walk": (Color(hex: "#E3F6E8"), Color(hex: "#2F7D4B"))
+        case "date": (Color(hex: "#FDE4EE"), Color(hex: "#B03A6A"))
+        case "sport": (Color(hex: "#FFE3CC"), Color(hex: "#A8571F"))
+        default: (Color(hex: "#E4F1FE"), blue) // study and anything else
+        }
+    }
+
     static let stageGradient = LinearGradient(
         colors: [Color(hex: "#E6F0FA"), Color(hex: "#F8FBFE")],
         startPoint: .top, endPoint: .bottom
