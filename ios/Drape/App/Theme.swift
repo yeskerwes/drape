@@ -1,26 +1,39 @@
 import SwiftUI
 
 enum Theme {
-    static let ink = Color(hex: "#0E1B2D")
-    static let blue = Color(hex: "#2A74C9")
-    static let sky = Color(hex: "#5BC0F8")
-    static let deep = Color(hex: "#1B3E78")
-    static let soft = Color(hex: "#4A5A70")
-    static let paper = Color(hex: "#F4F8FC")
-    static let line = Color(hex: "#D3DFEC")
-    static let muted = Color(hex: "#9AA9BE")
+    static let ink = Color(hex: "#111214")
+    /// Main accent: near-black (text buttons, selected chips, icons).
+    static let accent = Color(hex: "#111214")
+    static let sky = Color(hex: "#8A8E96")
+    static let deep = Color(hex: "#000000")
+    static let soft = Color(hex: "#4B4E55")
+    static let paper = Color(hex: "#F1F2F4")
+    static let line = Color(hex: "#D6D8DC")
+    static let muted = Color(hex: "#9A9DA4")
+    /// Light grey fill for secondary pills and icon buttons.
+    static let tint = Color(hex: "#E8E9EC")
 
+    /// Main color: deep black with a little graphite in the top-left corner.
     static let brandGradient = LinearGradient(
-        colors: [Color(hex: "#4AA8EE"), Color(hex: "#2E6DB8"), deep],
+        stops: [
+            .init(color: Color(hex: "#2C2E33"), location: 0),
+            .init(color: Color(hex: "#0B0C0E"), location: 0.4),
+            .init(color: .black, location: 1)
+        ],
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
-    /// Style C background behind every screen: light blue at the top, warm peach at the bottom.
-    static let appBackground = LinearGradient(
+    /// Gloss on top of the black: a soft white band over the upper half.
+    static let sheen = LinearGradient(
         stops: [
-            .init(color: Color(hex: "#E4F1FE"), location: 0),
-            .init(color: Color(hex: "#F5F9FF"), location: 0.6),
-            .init(color: Color(hex: "#FFF8F1"), location: 1)
+            .init(color: .white.opacity(0.20), location: 0),
+            .init(color: .white.opacity(0.04), location: 0.44),
+            .init(color: .clear, location: 0.5)
         ],
+        startPoint: .top, endPoint: .bottom
+    )
+    /// Background behind every screen: light grey, a touch darker at the bottom.
+    static let appBackground = LinearGradient(
+        colors: [Color(hex: "#F4F4F6"), Color(hex: "#EBECEE")],
         startPoint: .top, endPoint: .bottom
     )
 
@@ -31,7 +44,7 @@ enum Theme {
         case "date": (Color(hex: "#FDE4EE"), Color(hex: "#B03A6A"))
         case "sport": (Color(hex: "#FFE3CC"), Color(hex: "#A8571F"))
         case "work": (Color(hex: "#ECE8FB"), Color(hex: "#5B44B0"))
-        default: (Color(hex: "#E4F1FE"), blue) // study and anything else
+        default: (Color(hex: "#E4F1FE"), Color(hex: "#2A74C9")) // study and anything else
         }
     }
 
@@ -59,8 +72,21 @@ struct PrimaryButtonStyle: ButtonStyle {
             .font(.headline)
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, minHeight: 56)
-            .background(Theme.brandGradient, in: RoundedRectangle(cornerRadius: 18))
-            .shadow(color: Theme.blue.opacity(0.3), radius: 12, y: 8)
+            .glossy(RoundedRectangle(cornerRadius: 18))
             .opacity(configuration.isPressed ? 0.85 : 1)
+    }
+}
+
+extension View {
+    /// Glossy black fill: brand gradient, a sheen on top, a thin light edge and a soft shadow.
+    func glossy<S: InsettableShape>(_ shape: S) -> some View {
+        background {
+            ZStack {
+                shape.fill(Theme.brandGradient)
+                shape.fill(Theme.sheen)
+                shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.35), .clear], startPoint: .top, endPoint: .center), lineWidth: 1)
+            }
+            .shadow(color: .black.opacity(0.28), radius: 12, y: 10)
+        }
     }
 }

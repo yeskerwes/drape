@@ -27,15 +27,31 @@ final class WardrobeStore: ObservableObject {
     func items(in slot: Slot) -> [Item] { items.filter { $0.slot == slot } }
 
     /// What the wardrobe shows as "your" items: photos you took plus anything used in a saved look.
-    /// The basic starter set alone is not shown.
+    /// Drawn basics are not shown on their own; basics with a real photo (the ready set) are.
     func wardrobeItems(occasion: String? = nil) -> [Item] {
         let picked = looks.filter { occasion == nil || $0.occasion.lowercased() == occasion }
         var seen = Set<Int>(), out: [Item] = []
-        let own = occasion == nil ? items.filter { !$0.isBasic } : []
+        let own = occasion == nil ? items.filter { !$0.isBasic || StickerStore.shared.image(for: $0) != nil } : []
         for item in own + picked.flatMap({ [$0.top, $0.bottom, $0.shoes] }) where seen.insert(item.id).inserted {
             out.append(item)
         }
         return out
+    }
+
+    /// Looks that would go away with this item (the backend deletes them with it).
+    func looks(using item: Item) -> [Look] {
+        looks.filter { $0.top.id == item.id || $0.bottom.id == item.id || $0.shoes.id == item.id }
+    }
+
+    /// Delete an item and the looks built on it.
+    func delete(_ item: Item) async {
+        do {
+            try await APIClient.shared.deleteItem(id: item.id)
+            items.removeAll { $0.id == item.id }
+            looks.removeAll { $0.top.id == item.id || $0.bottom.id == item.id || $0.shoes.id == item.id }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     func save(_ input: LookInput, editing look: Look? = nil) async -> Look? {

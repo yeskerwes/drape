@@ -29,7 +29,7 @@ cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # point DATABASE_URL at your Postgres
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --host 0.0.0.0   # 0.0.0.0 so a real iPhone can reach it
 ```
 
 Tests: `cd backend && pytest`
@@ -42,6 +42,11 @@ cd ios && xcodegen && open Drape.xcodeproj
 ```
 
 The simulator reaches the backend at `http://localhost:8000`.
+
+On a real iPhone the app calls the Mac by its network name instead: `API_HOST` in `ios/project.yml`
+(your Mac's name is in System Settings → General → Sharing → Local hostname). The phone and the Mac
+must be on the same Wi-Fi, the backend must listen on `0.0.0.0` (Docker already does), and the phone
+asks once for Local Network access: allow it.
 
 ## API
 

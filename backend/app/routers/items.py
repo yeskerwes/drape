@@ -2,14 +2,14 @@ import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from sqlalchemy import select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..db import get_db
 from ..ml.colors import PALETTE
 from ..ml.recognizer import CATEGORIES, Recognizer
-from ..models import Item
+from ..models import Item, Look
 from ..schemas import ItemOut, ItemUpdate, RecognitionOut
 
 router = APIRouter(prefix="/items", tags=["items"])
@@ -88,5 +88,8 @@ def delete_item(item_id: int, db: Session = Depends(get_db)) -> None:
         raise HTTPException(404, "Item not found")
     if item.source == "basic":
         raise HTTPException(400, "Basic items cannot be deleted")
+    # Looks with this item go too. Done here because SQLite ignores ON DELETE CASCADE
+    # unless foreign keys are switched on for the connection.
+    db.execute(delete(Look).where(or_(Look.top_id == item_id, Look.bottom_id == item_id, Look.shoes_id == item_id)))
     db.delete(item)
     db.commit()

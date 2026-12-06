@@ -18,13 +18,13 @@ struct RootView: View {
                     switch tab {
                     // Room for the tab bar. Pushed screens (LookDetailView) add it themselves:
                     // the stack does not pass this padding on to them.
-                    case .today: NavigationStack { TodayView { showCapture = true }.safeAreaPadding(.bottom, CradleTabBar.contentInset) }
-                    case .wardrobe: NavigationStack { WardrobeView().safeAreaPadding(.bottom, CradleTabBar.contentInset) }.id(wardrobeReset)
+                    case .today: NavigationStack { TodayView { showCapture = true }.safeAreaPadding(.bottom, PillTabBar.contentInset) }
+                    case .wardrobe: NavigationStack { WardrobeView().safeAreaPadding(.bottom, PillTabBar.contentInset) }.id(wardrobeReset)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                CradleTabBar(tab: $tab, onCamera: { showCapture = true })
+                PillTabBar(tab: $tab, onCamera: { showCapture = true })
             }
             .ignoresSafeArea(.keyboard)
             .fullScreenCover(isPresented: $showCapture) {

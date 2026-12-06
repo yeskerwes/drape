@@ -11,6 +11,7 @@ BASIC_ITEMS = [
     ("top", "t-shirt", "black"),
     ("top", "shirt", "light blue"),
     ("top", "sweater", "grey"),
+    ("top", "sweater", "black"),
     ("bottom", "jeans", "blue"),
     ("bottom", "jeans", "black"),
     ("bottom", "chinos", "beige"),
@@ -26,9 +27,9 @@ BASIC_ITEMS = [
 
 
 def seed_basics(db: Session) -> None:
-    has_basics = db.scalar(select(Item.id).where(Item.source == "basic").limit(1))
-    if has_basics:
-        return
+    # Adds any basic item that is missing, so new basics also reach existing databases.
+    have = set(db.execute(select(Item.slot, Item.category, Item.color_name).where(Item.source == "basic")).all())
     for slot, category, color in BASIC_ITEMS:
-        db.add(Item(slot=slot, category=category, color_name=color, color_hex=PALETTE[color], source="basic"))
+        if (slot, category, color) not in have:
+            db.add(Item(slot=slot, category=category, color_name=color, color_hex=PALETTE[color], source="basic"))
     db.commit()

@@ -1,7 +1,7 @@
 # Generate the Xcode project:  brew install xcodegen && xcodegen
 name: Drape
 options:
-  bundleIdPrefix: com.drape
+  bundleIdPrefix: com.yeskerwes
   deploymentTarget:
     iOS: "17.0"
 targets:
@@ -11,14 +11,21 @@ targets:
     sources: [Drape]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.drape.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.yeskerwes.drape
+        DEVELOPMENT_TEAM: L4938323GV
+        CODE_SIGN_STYLE: Automatic
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Where a real phone finds the backend: the Mac's Bonjour name (System Settings → General → Sharing → Local hostname).
+        API_HOST: Bakdaulets-MacBook-Pro.local
     info:
       path: Drape/Info.plist
       properties:
         UILaunchScreen: {}
         NSCameraUsageDescription: DRAPE uses the camera to add clothes to your wardrobe.
         NSPhotoLibraryUsageDescription: DRAPE lets you add clothes from your photos.
+        APIHost: $(API_HOST)
+        NSLocalNetworkUsageDescription: DRAPE talks to its server on your Mac over Wi-Fi.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

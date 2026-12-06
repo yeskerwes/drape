@@ -11,6 +11,8 @@ struct CaptureFlow: View {
     @State private var galleryPick: PhotosPickerItem?
     @State private var working = false
     @State private var lastPhoto: UIImage?
+    /// The item uploaded for this snap; deleted again unless a look is saved with it.
+    @State private var pending: Item?
 
     enum Route: Hashable {
         case item(Item, confidence: Double)
@@ -29,14 +31,27 @@ struct CaptureFlow: View {
                                        onNext: { path.append(.build($0)) })
                     case let .build(top):
                         BuilderView(top: top,
-                                    onCancel: { onDone(false) },
+                                    onCancel: { close(saved: false) },
                                     onChangeTop: { path.removeAll() },
                                     onSave: { b, s in path.append(.save(top: top, bottom: b, shoes: s)) })
                     case let .save(top, bottom, shoes):
-                        SaveLookView(top: top, bottom: bottom, shoes: shoes) { onDone(true) }
+                        SaveLookView(top: top, bottom: bottom, shoes: shoes) { close(saved: true) }
                     }
                 }
         }
+        // Back to the camera (Retake, Change top, swipe back): the snapped item was not used.
+        .onChange(of: path) { _, new in if new.isEmpty { discardPending() } }
+    }
+
+    private func close(saved: Bool) {
+        if saved { pending = nil } else { discardPending() }
+        onDone(saved)
+    }
+
+    private func discardPending() {
+        guard let item = pending else { return }
+        pending = nil
+        Task { await store.delete(item) }
     }
 
     // MARK: Camera screen
@@ -44,7 +59,7 @@ struct CaptureFlow: View {
     private var camera: some View {
         VStack(spacing: 0) {
             HStack {
-                circleButton("xmark", "Close") { onDone(false) }
+                circleButton("xmark", "Close") { close(saved: false) }
                 Spacer()
                 Text("Snap a top").font(.system(size: 18, weight: .heavy)).foregroundStyle(Theme.ink)
                 Spacer()
@@ -70,7 +85,7 @@ struct CaptureFlow: View {
                 }
                 if working {
                     VStack(spacing: 12) {
-                        ProgressView().controlSize(.large).tint(Theme.blue)
+                        ProgressView().controlSize(.large).tint(Theme.accent)
                         Text("Cutting it out…").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.ink)
                     }
                     .padding(28)
@@ -82,18 +97,18 @@ struct CaptureFlow: View {
             HStack {
                 PhotosPicker(selection: $galleryPick, matching: .images) {
                     Image(systemName: "photo.on.rectangle")
-                        .font(.system(size: 20, weight: .semibold)).foregroundStyle(Theme.blue)
+                        .font(.system(size: 20, weight: .semibold)).foregroundStyle(Theme.accent)
                         .frame(width: 56, height: 56)
                         .background(.white, in: RoundedRectangle(cornerRadius: 18))
-                        .shadow(color: Theme.blue.opacity(0.12), radius: 10, y: 8)
+                        .shadow(color: Theme.accent.opacity(0.12), radius: 10, y: 8)
                 }
                 .accessibilityLabel("Choose from gallery")
                 Spacer()
                 Button { showCamera = true } label: {
-                    Circle().fill(Theme.brandGradient).frame(width: 70, height: 70)
+                    Color.clear.frame(width: 70, height: 70).glossy(Circle())
                         .padding(6)
                         .overlay(Circle().stroke(.white, lineWidth: 5))
-                        .shadow(color: Theme.deep.opacity(0.35), radius: 12, y: 10)
+                        .shadow(color: .black.opacity(0.18), radius: 12, y: 10)
                 }
                 .accessibilityLabel("Take photo")
                 Spacer()
@@ -119,7 +134,7 @@ struct CaptureFlow: View {
             Image(systemName: icon).font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.ink)
                 .frame(width: 44, height: 44)
                 .background(.white, in: Circle())
-                .shadow(color: Theme.blue.opacity(0.12), radius: 8, y: 6)
+                .shadow(color: Theme.accent.opacity(0.12), radius: 8, y: 6)
         }
         .accessibilityLabel(label)
     }
@@ -133,7 +148,9 @@ struct CaptureFlow: View {
             do {
                 let result = try await APIClient.shared.uploadPhoto(image, hint: "sweater")
                 if let sticker = await cutout { StickerStore.shared.save(sticker, for: result.item.id) }
+                discardPending()
                 store.items.insert(result.item, at: 0)
+                pending = result.item
                 lastPhoto = image
                 path.append(.item(result.item, confidence: result.confidence))
             } catch {
@@ -202,7 +219,7 @@ struct RecognizedView: View {
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(on ? .white : Theme.soft)
                             .padding(.horizontal, 15).frame(height: 38)
-                            .background(on ? Theme.blue : Color(hex: "#EEF4FB"), in: Capsule())
+                            .background(on ? Theme.accent : Color(hex: "#EDEEF0"), in: Capsule())
                             .accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
@@ -218,7 +235,7 @@ struct RecognizedView: View {
                             Circle().fill(Color(hex: c.hex)).frame(width: 34, height: 34)
                                 .overlay(Circle().stroke(.black.opacity(0.12)))
                                 .padding(3)
-                                .overlay(Circle().stroke(on ? Theme.blue : .clear, lineWidth: 3))
+                                .overlay(Circle().stroke(on ? Theme.accent : .clear, lineWidth: 3))
                         }
                         .accessibilityLabel(c.name)
                         .accessibilityAddTraits(on ? .isSelected : [])
@@ -230,7 +247,7 @@ struct RecognizedView: View {
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.white, in: RoundedRectangle(cornerRadius: 28))
-            .shadow(color: Theme.blue.opacity(0.1), radius: 14, y: 10)
+            .shadow(color: Theme.accent.opacity(0.1), radius: 14, y: 10)
             .padding(.horizontal, 20).padding(.top, 16)
 
             Spacer(minLength: 0)

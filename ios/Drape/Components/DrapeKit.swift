@@ -59,7 +59,7 @@ struct HangTag: View {
                 if !label.isEmpty {
                     Text(label.uppercased())
                         .font(.system(size: 9.5, weight: .semibold)).kerning(1.4)
-                        .foregroundStyle(Theme.blue)
+                        .foregroundStyle(Theme.accent)
                 }
                 HStack(spacing: 6) {
                     if let swatch {
@@ -134,7 +134,7 @@ struct DMark: View {
             let sx = size.width / 240, sy = size.height / 260
             func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * sx, y: y * sy) }
             let shading = GraphicsContext.Shading.linearGradient(
-                Gradient(colors: [Theme.sky, Color(hex: "#1E4A8C")]),
+                Gradient(colors: [Theme.sky, Color(hex: "#2C2E33")]),
                 startPoint: pt(0, 260), endPoint: pt(240, 0))
             func fold(_ c1: CGPoint, _ c2: CGPoint, _ mid: CGPoint, _ c3: CGPoint, _ c4: CGPoint, _ w: CGFloat) {
                 var p = Path()
@@ -240,8 +240,7 @@ struct GradientPillStyle: ButtonStyle {
         .foregroundStyle(.white)
         .padding(.horizontal, 26)
         .frame(minHeight: 58)
-        .background(Theme.brandGradient, in: Capsule())
-        .shadow(color: Theme.blue.opacity(0.32), radius: 12, y: 10)
+        .glossy(Capsule())
         .scaleEffect(configuration.isPressed ? 0.96 : 1)
         .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
@@ -249,10 +248,9 @@ struct GradientPillStyle: ButtonStyle {
 
 extension Theme {
     static let archGradient = LinearGradient(
-        colors: [sky, Color(hex: "#2E6DB8"), deep],
+        colors: [Color(hex: "#2C2E33"), Color(hex: "#0B0C0E"), deep],
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
-    static let tint = Color(hex: "#E3EEF8")
 }
 
 extension Item {

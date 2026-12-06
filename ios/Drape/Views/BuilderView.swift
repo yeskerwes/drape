@@ -25,7 +25,7 @@ struct BuilderView: View {
                         .font(.system(size: 14, weight: .bold))
                     Button(action: onChangeTop) {
                         Label("Change", systemImage: "camera")
-                            .font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.blue)
+                            .font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.accent)
                             .padding(.horizontal, 12).frame(height: 28)
                             .background(Theme.tint, in: Capsule())
                     }
@@ -35,7 +35,7 @@ struct BuilderView: View {
             .padding(.bottom, 14)
 
             if loading {
-                ProgressView().controlSize(.large).frame(maxHeight: .infinity)
+                Color.clear.frame(maxHeight: .infinity) // the Matching screen covers everything meanwhile
             } else {
                 CarouselRow(items: bottoms.map(\.item), index: $b, height: 210, label: "bottom", tag: { tag(bottoms[$0]) })
                     .padding(.bottom, 14)
@@ -57,6 +57,10 @@ struct BuilderView: View {
         }
         .background(Theme.appBackground.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
+        .overlay {
+            if loading { MatchingView().transition(.opacity) }
+        }
+        .preferredColorScheme(loading ? .dark : .light) // white status bar on the black loader, dark again after
         .task { await load() }
     }
 
@@ -69,6 +73,7 @@ struct BuilderView: View {
 
     private func load() async {
         guard loading else { return }
+        let started = Date()
         do {
             let r = try await APIClient.shared.recommend(topId: top.id, lat: store.lat, lon: store.lon)
             bottoms = Array(r.bottoms.prefix(4))
@@ -76,7 +81,10 @@ struct BuilderView: View {
         } catch {
             store.errorMessage = error.localizedDescription
         }
-        loading = false
+        // Keep the loader up for at least one full t-shirt → jeans → sneaker round.
+        let left = 2.1 - Date().timeIntervalSince(started)
+        if left > 0 { try? await Task.sleep(for: .seconds(left)) }
+        withAnimation(.easeOut(duration: 0.35)) { loading = false }
     }
 }
 
@@ -109,8 +117,8 @@ struct SaveLookView: View {
                 .submitLabel(.done)
                 .padding(.horizontal, 16).frame(height: 54)
                 .background(.white, in: RoundedRectangle(cornerRadius: 18))
-                .overlay(RoundedRectangle(cornerRadius: 18).stroke(nameFocused ? Theme.blue : .clear, lineWidth: 2))
-                .shadow(color: Theme.blue.opacity(0.1), radius: 10, y: 8)
+                .overlay(RoundedRectangle(cornerRadius: 18).stroke(nameFocused ? Theme.accent : .clear, lineWidth: 2))
+                .shadow(color: Theme.accent.opacity(0.1), radius: 10, y: 8)
                 .padding(.horizontal, 20)
 
             SectionLabel("Occasion").padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 8)

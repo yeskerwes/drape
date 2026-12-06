@@ -27,7 +27,7 @@ struct LookDetailView: View {
                 .buttonStyle(WidePillStyle())
                 .padding(.horizontal, 20).padding(.bottom, 12)
         }
-        .safeAreaPadding(.bottom, CradleTabBar.contentInset) // shown inside a tab, above the tab bar
+        .safeAreaPadding(.bottom, PillTabBar.contentInset) // shown inside a tab, above the tab bar
         .background(Theme.appBackground.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .fullScreenCover(isPresented: $editing) {
@@ -43,7 +43,7 @@ struct LookDetailView: View {
             ItemSticker(item: item)
                 .frame(width: 46, height: 46)
                 .frame(width: 52, height: 52)
-                .background(Color(hex: "#F2F7FD"), in: RoundedRectangle(cornerRadius: 14))
+                .background(Color(hex: "#F1F2F4"), in: RoundedRectangle(cornerRadius: 14))
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.title).font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.ink)
                 Text(item.isBasic ? "\(kind) · starter set" : "\(kind) · your photo")
@@ -53,7 +53,7 @@ struct LookDetailView: View {
         }
         .padding(8).padding(.trailing, 6)
         .background(.white, in: RoundedRectangle(cornerRadius: 20))
-        .shadow(color: Theme.blue.opacity(0.08), radius: 9, y: 8)
+        .shadow(color: Theme.accent.opacity(0.08), radius: 9, y: 8)
         .accessibilityElement(children: .combine)
     }
 }

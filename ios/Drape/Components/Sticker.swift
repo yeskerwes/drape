@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Paper-doll stickers: every item is shown as a cut-out with a white outline and little paper "tabs".
+// Paper-doll stickers: every item is shown as a cut-out with a white outline.
 // An item with a real cut-out photo shows the photo; any other item shows a drawn garment in its color.
 
 enum GarmentKind: String, CaseIterable {
@@ -57,7 +57,7 @@ struct ItemSticker: View {
     let item: Item
 
     var body: some View {
-        StickerView(kind: item.garment, color: item.color, photo: StickerStore.shared.image(for: item.id))
+        StickerView(kind: item.garment, color: item.color, photo: StickerStore.shared.image(for: item))
             .accessibilityLabel(item.title)
     }
 }
@@ -81,39 +81,13 @@ struct StickerView: View {
     }
 }
 
-/// Cut-out photo with a thick white outline (the photo's silhouette, grown) and two paper tabs.
+/// Cut-out photo with a thick white outline (baked into the image by StickerStore.outlined).
 struct PhotoSticker: View {
     let image: UIImage
 
     var body: some View {
-        GeometryReader { geo in
-            let w = max(geo.size.width, geo.size.height) * 0.035
-            ZStack {
-                ForEach(0..<12, id: \.self) { i in
-                    let a = Double(i) / 12 * 2 * .pi
-                    Image(uiImage: image).renderingMode(.template).resizable().scaledToFit()
-                        .foregroundStyle(.white)
-                        .offset(x: cos(a) * w, y: sin(a) * w)
-                }
-                Image(uiImage: image).resizable().scaledToFit()
-            }
-            .frame(width: geo.size.width, height: geo.size.height)
-            .overlay(alignment: .top) {
-                HStack {
-                    tab.rotationEffect(.degrees(-16))
-                    Spacer()
-                    tab.rotationEffect(.degrees(16))
-                }
-                .padding(.horizontal, geo.size.width * 0.04)
-                .offset(y: geo.size.height * 0.08)
-            }
-        }
-    }
-
-    private var tab: some View {
-        RoundedRectangle(cornerRadius: 1.5).fill(.white)
-            .overlay(RoundedRectangle(cornerRadius: 1.5).stroke(Color(hex: "#CBD3DD"), lineWidth: 0.8))
-            .frame(width: 16, height: 9)
+        Image(uiImage: image).resizable().scaledToFit()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -144,14 +118,6 @@ struct DrawnSticker: View {
         var full = body
         if let sole { full.addPath(sole) }
 
-        for t in g.tabs {
-            var c = ctx
-            c.translateBy(x: t.x + 7, y: t.y + 4)
-            c.rotate(by: .degrees(t.angle))
-            let r = Path(roundedRect: CGRect(x: -7, y: -4, width: 14, height: 8), cornerRadius: 1)
-            c.fill(r, with: .color(.white))
-            c.stroke(r, with: .color(Color(hex: "#CBD3DD")), lineWidth: 0.8)
-        }
         ctx.stroke(full, with: .color(Color(hex: "#D3DAE3")), style: StrokeStyle(lineWidth: 13, lineJoin: .round))
         ctx.stroke(full, with: .color(.white), style: StrokeStyle(lineWidth: 11, lineJoin: .round))
         ctx.fill(full, with: .color(.white))
@@ -221,28 +187,37 @@ struct CollageView: View {
     }
 }
 
-// MARK: - SVG path data (M, L, Q, Z — all the design uses)
+// MARK: - SVG path data (M, L, H, V, Q, Z — all the design uses)
 
 enum SVGPath {
     static func parse(_ d: String) -> Path {
         var p = Path()
         var nums: [CGFloat] = []
         var cmd: Character = "M"
+        var cur = CGPoint.zero
+        func pt(_ i: Int) -> CGPoint { CGPoint(x: nums[i], y: nums[i + 1]) }
         func flush() {
             switch cmd {
-            case "M": var i = 0; while i + 1 < nums.count { i == 0 ? p.move(to: pt(i)) : p.addLine(to: pt(i)); i += 2 }
-            case "L": var i = 0; while i + 1 < nums.count { p.addLine(to: pt(i)); i += 2 }
-            case "Q": var i = 0; while i + 3 < nums.count { p.addQuadCurve(to: pt(i + 2), control: pt(i)); i += 4 }
+            case "M":
+                var i = 0
+                while i + 1 < nums.count { cur = pt(i); i == 0 ? p.move(to: cur) : p.addLine(to: cur); i += 2 }
+            case "L":
+                var i = 0
+                while i + 1 < nums.count { cur = pt(i); p.addLine(to: cur); i += 2 }
+            case "H": for x in nums { cur.x = x; p.addLine(to: cur) }
+            case "V": for y in nums { cur.y = y; p.addLine(to: cur) }
+            case "Q":
+                var i = 0
+                while i + 3 < nums.count { cur = pt(i + 2); p.addQuadCurve(to: cur, control: pt(i)); i += 4 }
             case "Z": p.closeSubpath()
             default: break
             }
             nums.removeAll()
         }
-        func pt(_ i: Int) -> CGPoint { CGPoint(x: nums[i], y: nums[i + 1]) }
         var token = ""
         func endToken() { if let v = Double(token) { nums.append(CGFloat(v)) }; token = "" }
         for ch in d {
-            if "MLQZ".contains(ch) { endToken(); flush(); cmd = ch }
+            if "MLHVQZ".contains(ch) { endToken(); flush(); cmd = ch }
             else if ch == " " || ch == "," { endToken() }
             else if ch == "-" && !token.isEmpty { endToken(); token = "-" }
             else { token.append(ch) }

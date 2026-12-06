@@ -10,11 +10,19 @@ enum APIError: LocalizedError {
     }
 }
 
-/// Talks to the FastAPI backend. Simulator reaches the Mac at localhost.
+/// Talks to the FastAPI backend on the Mac. The simulator reaches it at localhost;
+/// a real phone (on the same Wi-Fi) uses the Mac's network name from `API_HOST` in project.yml.
 final class APIClient {
     static let shared = APIClient()
 
-    var baseURL = URL(string: "http://localhost:8000")!
+    var baseURL: URL = {
+        #if targetEnvironment(simulator)
+        let host = "localhost"
+        #else
+        let host = Bundle.main.object(forInfoDictionaryKey: "APIHost") as? String ?? "localhost"
+        #endif
+        return URL(string: "http://\(host):8000")!
+    }()
     private let session = URLSession.shared
 
     private let decoder: JSONDecoder = {
@@ -60,6 +68,14 @@ final class APIClient {
     func fixItem(id: Int, category: String?, colorName: String?) async throws -> Item {
         struct Patch: Encodable { let category: String?; let colorName: String? }
         return try await sendJSON("items/\(id)", method: "PATCH", body: Patch(category: category, colorName: colorName))
+    }
+
+    func deleteItem(id: Int) async throws {
+        var req = URLRequest(url: baseURL.appending(path: "items/\(id)"))
+        req.httpMethod = "DELETE"
+        let (_, response) = try await session.data(for: req)
+        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(code) else { throw URLError(.badServerResponse) }
     }
 
     // MARK: Looks

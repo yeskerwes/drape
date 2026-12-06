@@ -38,9 +38,9 @@ struct IntroView: View {
             .frame(height: 400)
             .frame(maxWidth: .infinity)
             .background(.white.opacity(0.8), in: RoundedRectangle(cornerRadius: 40))
-            .overlay(RoundedRectangle(cornerRadius: 40).stroke(Color(hex: "#EEF4FB"), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 40).stroke(Color(hex: "#EDEEF0"), lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 40))
-            .shadow(color: Theme.blue.opacity(0.14), radius: 25, y: 20)
+            .shadow(color: Theme.accent.opacity(0.14), radius: 25, y: 20)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 20).onEnded { v in
                 if v.translation.width < -50, step < 2 { withAnimation { step += 1 } }
@@ -107,7 +107,7 @@ private struct SnapCard: View {
 
             Image(systemName: "arrow.turn.right.down")
                 .font(.system(size: 30, weight: .bold))
-                .foregroundStyle(Theme.blue)
+                .foregroundStyle(Theme.accent)
                 .offset(x: 10, y: 30)
 
             ItemSticker(item: Sample.sweater)
@@ -119,11 +119,11 @@ private struct SnapCard: View {
             HStack(spacing: 8) {
                 Circle().fill(Color(hex: "#2C4266")).frame(width: 14, height: 14)
                 Text("Sweater · Navy").font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.ink)
-                Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(Theme.blue)
+                Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(Theme.accent)
             }
             .padding(.horizontal, 16).frame(height: 40)
             .background(.white, in: Capsule())
-            .shadow(color: Theme.blue.opacity(0.2), radius: 14, y: 12)
+            .shadow(color: Theme.accent.opacity(0.2), radius: 14, y: 12)
             .frame(maxHeight: .infinity, alignment: .bottom)
             .padding(.bottom, 22)
             .opacity(cut ? 1 : 0)
@@ -158,8 +158,8 @@ private struct MatchCard: View {
         }
         .frame(maxWidth: .infinity).frame(height: 168, alignment: .bottom).padding(.bottom, 10)
         .background(.white, in: RoundedRectangle(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).stroke(best ? Theme.blue : .white, lineWidth: 2))
-        .shadow(color: Theme.blue.opacity(0.12), radius: 11, y: 10)
+        .overlay(RoundedRectangle(cornerRadius: 22).stroke(best ? Theme.accent : .white, lineWidth: 2))
+        .shadow(color: Theme.accent.opacity(0.12), radius: 11, y: 10)
         .overlay(alignment: .top) {
             if best {
                 Text("Best match").font(.system(size: 10, weight: .heavy)).foregroundStyle(.white)
@@ -197,7 +197,7 @@ private struct SaveCard: View {
                 .padding(.top, 16).padding(.bottom, 14)
                 .frame(width: 150, height: 300)
                 .background(.white, in: RoundedRectangle(cornerRadius: 28))
-                .shadow(color: Theme.blue.opacity(0.18), radius: 18, y: 16)
+                .shadow(color: Theme.accent.opacity(0.18), radius: 18, y: 16)
                 .rotationEffect(.degrees(l.angle))
                 .offset(x: l.x, y: l.y)
             }
@@ -216,7 +216,7 @@ struct PageDots: View {
         HStack(spacing: 6) {
             ForEach(0..<count, id: \.self) { i in
                 Capsule()
-                    .fill(i == current ? AnyShapeStyle(Theme.brandGradient) : AnyShapeStyle(Color(hex: "#C9D8EA")))
+                    .fill(i == current ? AnyShapeStyle(Theme.brandGradient) : AnyShapeStyle(Color(hex: "#CFD1D5")))
                     .frame(width: i == current ? 22 : 8, height: 8)
                     .onTapGesture { withAnimation { current = i } }
             }
@@ -235,8 +235,7 @@ struct WidePillStyle: ButtonStyle {
             .font(.system(size: 16, weight: .bold))
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, minHeight: 54)
-            .background(Theme.brandGradient, in: Capsule())
-            .shadow(color: Theme.deep.opacity(0.3), radius: 12, y: 12)
+            .glossy(Capsule())
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }

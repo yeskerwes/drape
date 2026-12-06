@@ -75,7 +75,7 @@ struct CarouselRow: View {
                 .foregroundStyle(Theme.deep)
                 .frame(width: 44, height: 44)
                 .background(.white, in: Circle())
-                .shadow(color: Theme.blue.opacity(0.16), radius: 9, y: 8)
+                .shadow(color: Theme.accent.opacity(0.16), radius: 9, y: 8)
         }
         .accessibilityLabel(a11y)
     }
@@ -88,9 +88,9 @@ struct MatchTag: View {
         let best = text == "Best match"
         Text(text)
             .font(.system(size: 10, weight: .heavy))
-            .foregroundStyle(best ? Theme.blue : Theme.soft)
+            .foregroundStyle(best ? Theme.accent : Theme.soft)
             .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(best ? Color(hex: "#E4F1FE") : Color(hex: "#EEF2F7"), in: Capsule())
+            .background(best ? Color(hex: "#E8E9EC") : Color(hex: "#F1F2F4"), in: Capsule())
     }
 }
 
@@ -121,12 +121,12 @@ struct EditorHeader: View {
         HStack {
             Button("Cancel", action: onCancel)
                 .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(Theme.blue)
+                .foregroundStyle(Theme.accent)
             Spacer()
             Button(action: { onShuffle?() }) {
                 Image(systemName: "shuffle")
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Theme.blue)
+                    .foregroundStyle(Theme.accent)
                     .frame(width: 44, height: 44)
                     .background(Theme.tint, in: Circle())
             }
@@ -153,7 +153,7 @@ struct BackHeader<Trailing: View>: View {
                     .foregroundStyle(Theme.ink)
                     .frame(width: 44, height: 44)
                     .background(.white, in: Circle())
-                    .shadow(color: Theme.blue.opacity(0.12), radius: 8, y: 6)
+                    .shadow(color: Theme.accent.opacity(0.12), radius: 8, y: 6)
             }
             .accessibilityLabel("Back")
             Spacer()
@@ -175,8 +175,8 @@ struct CollageCard: ViewModifier {
         content
             .frame(maxWidth: .infinity)
             .background(.white.opacity(0.8), in: RoundedRectangle(cornerRadius: 40))
-            .overlay(RoundedRectangle(cornerRadius: 40).stroke(Color(hex: "#EEF4FB"), lineWidth: 1))
-            .shadow(color: Theme.blue.opacity(0.14), radius: 25, y: 20)
+            .overlay(RoundedRectangle(cornerRadius: 40).stroke(Color(hex: "#EDEEF0"), lineWidth: 1))
+            .shadow(color: Theme.accent.opacity(0.14), radius: 25, y: 20)
     }
 }
 
@@ -189,11 +189,11 @@ struct SoftPillStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 16, weight: .bold))
-            .foregroundStyle(Theme.blue)
+            .foregroundStyle(Theme.accent)
             .padding(.horizontal, 22)
             .frame(minHeight: 54)
             .background(.white, in: Capsule())
-            .shadow(color: Theme.blue.opacity(0.12), radius: 10, y: 8)
+            .shadow(color: Theme.accent.opacity(0.12), radius: 10, y: 8)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
