@@ -58,7 +58,7 @@ struct LookDetailView: View {
     }
 }
 
-/// Same carousel as the builder, but every row can change — top included.
+/// Same carousel as the builder, but every row can change — top included — and so can the occasion.
 struct LookEditView: View {
     let look: Look
     var onClose: (Look?) -> Void
@@ -66,6 +66,7 @@ struct LookEditView: View {
     @State private var t = 0
     @State private var b = 0
     @State private var s = 0
+    @State private var occasion = ""
     @State private var saving = false
 
     private var tops: [Item] { store.items(in: .top) }
@@ -79,6 +80,8 @@ struct LookEditView: View {
             CarouselRow(items: bottoms, index: $b, height: 210, label: "bottom").padding(.bottom, 14)
             CarouselRow(items: shoes, index: $s, height: 104, label: "shoes")
             Spacer(minLength: 0)
+            OccasionChips(selection: $occasion)
+                .padding(.horizontal, 20).padding(.bottom, 14)
             Button { Task { await save() } } label: { Label(saving ? "Saving…" : "Save look", systemImage: "checkmark") }
                 .buttonStyle(WidePillStyle())
                 .disabled(saving || tops.isEmpty || bottoms.isEmpty || shoes.isEmpty)
@@ -89,6 +92,7 @@ struct LookEditView: View {
             t = tops.firstIndex { $0.id == look.top.id } ?? 0
             b = bottoms.firstIndex { $0.id == look.bottom.id } ?? 0
             s = shoes.firstIndex { $0.id == look.shoes.id } ?? 0
+            occasion = look.occasion.lowercased()
         }
     }
 
@@ -102,7 +106,33 @@ struct LookEditView: View {
         guard let ti = tops[safe: t], let bi = bottoms[safe: b], let si = shoes[safe: s] else { return }
         saving = true
         defer { saving = false }
-        let input = LookInput(name: look.name, occasion: look.occasion, topId: ti.id, bottomId: bi.id, shoesId: si.id)
+        let input = LookInput(name: look.name, occasion: occasion.isEmpty ? look.occasion : occasion, topId: ti.id, bottomId: bi.id, shoesId: si.id)
         if let saved = await store.save(input, editing: look) { onClose(saved) }
+    }
+}
+
+/// One row of occasion chips (Study, Work, Walk, Date, Sport); the picked one takes its tag colors.
+struct OccasionChips: View {
+    @Binding var selection: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Occasion").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.graphite)
+            HStack(spacing: 6) {
+                ForEach(Catalog.occasions, id: \.self) { o in
+                    let on = selection == o
+                    let c = Theme.occasionColors(o)
+                    Button(o.capitalized) { selection = o }
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(on ? c.fg : Theme.graphite)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(on ? c.bg : Theme.card, in: Capsule())
+                        .overlay(Capsule().stroke(on ? c.fg : .clear, lineWidth: 1.5))
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            .sensoryFeedback(.selection, trigger: selection)
+        }
     }
 }
