@@ -74,7 +74,7 @@ struct HangTag: View {
                 }
             }
             .padding(.horizontal, 12).padding(.top, 18).padding(.bottom, 9)
-            .background(.white, in: TagShape())
+            .background(Theme.card, in: TagShape())
             .overlay(alignment: .top) {
                 Circle().fill(Color(hex: "#C9D8E8")).frame(width: 7, height: 7).padding(.top, 6)
             }

@@ -63,7 +63,7 @@ struct WardrobeView: View {
                 TextField("Search", text: $query)
                     .font(.system(size: 17, weight: .semibold))
                     .padding(.horizontal, 16).frame(height: 44)
-                    .background(.white, in: Capsule())
+                    .background(Theme.card, in: Capsule())
                     .submitLabel(.search)
             } else {
                 Text("Wardrobe").font(.system(size: 30, weight: .heavy)).foregroundStyle(Theme.ink)
@@ -75,7 +75,7 @@ struct WardrobeView: View {
                 Image(systemName: searching ? "xmark" : "magnifyingglass")
                     .font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
                     .frame(width: 44, height: 44)
-                    .background(.white, in: Circle())
+                    .background(Theme.card, in: Circle())
                     .shadow(color: Theme.accent.opacity(0.12), radius: 8, y: 6)
             }
             .accessibilityLabel(searching ? "Close search" : "Search")

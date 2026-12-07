@@ -32,6 +32,16 @@ cp .env.example .env   # point DATABASE_URL at your Postgres
 uvicorn app.main:app --reload --host 0.0.0.0   # 0.0.0.0 so a real iPhone can reach it
 ```
 
+Simplest local run, no Postgres: put this in `backend/.env` and the server keeps a SQLite database
+and the photos in `backend/data/` (not in git):
+
+```
+DATABASE_URL=sqlite:///data/drape.db
+UPLOAD_DIR=data/uploads
+```
+
+Then open http://localhost:8000/ to see what the server stores and to add basic items with photos.
+
 Tests: `cd backend && pytest`
 
 ## Run the iOS app

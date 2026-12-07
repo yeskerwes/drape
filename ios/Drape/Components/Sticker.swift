@@ -55,6 +55,7 @@ extension Item {
 /// One item as a sticker: the cut-out photo if we have it, otherwise the drawn garment.
 struct ItemSticker: View {
     let item: Item
+    @ObservedObject private var stickers = StickerStore.shared
 
     var body: some View {
         StickerView(kind: item.garment, color: item.color, photo: StickerStore.shared.image(for: item))

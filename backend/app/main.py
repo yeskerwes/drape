@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from .db import Base, SessionLocal, engine
-from .routers import items, looks, recommend
+from .routers import admin, items, looks, recommend
 from .seed import seed_basics
 
 
@@ -20,6 +20,7 @@ app = FastAPI(title="DRAPE API", version="0.1.0", lifespan=lifespan)
 app.include_router(items.router)
 app.include_router(looks.router)
 app.include_router(recommend.router)
+app.include_router(admin.router)
 
 
 @app.get("/health", tags=["meta"])

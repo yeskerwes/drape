@@ -1,15 +1,15 @@
 import SwiftUI
 
-// MARK: - Intro: three swipeable steps shown on first launch (style C)
+// MARK: - Intro: three steps shown on first launch, with real clothes (Screens v4)
 
 struct IntroView: View {
     var onDone: () -> Void
     @State private var step = 0
 
     private let pages: [(title: String, body: String)] = [
-        ("Snap one top", "Take a photo of a sweater, hoodie, shirt or tee. We cut it out and find its type and color."),
-        ("Pick what matches", "Our model suggests 3–4 bottoms and shoes that go with your top. Pick the ones you own."),
-        ("Save your looks", "Name it and tag it: Study, Work, Walk, Date or Sport. Change it anytime in Wardrobe."),
+        ("Snap a piece", "A top, trousers or shoes. We cut it out and read its type and color in a second."),
+        ("Pick what matches", "We suggest bottoms and shoes by color, weather and the day ahead. Missing something? Our basics fill in."),
+        ("Save your looks", "Name them and tag the day: Study, Walk, Date or Sport. Your wardrobe fills up as you go."),
     ]
 
     var body: some View {
@@ -18,54 +18,48 @@ struct IntroView: View {
                 Spacer()
                 Button("Skip", action: onDone)
                     .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(Theme.soft)
+                    .foregroundStyle(Theme.graphite)
                     .opacity(step == 2 ? 0 : 1)
             }
             .frame(height: 44)
-            .padding(.horizontal, 24)
+            .padding(.horizontal, 22)
 
-            // Custom pager: a page-style TabView clips the card shadows.
             ZStack {
+                Circle().fill(Theme.stone).frame(width: 330, height: 330)
                 switch step {
-                case 0: SnapCard()
-                case 1: MatchCard()
-                default: SaveCard()
+                case 0: SnapStage()
+                case 1: MatchStage()
+                default: SaveStage()
                 }
             }
             .id(step)
             .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
                                     removal: .move(edge: .leading).combined(with: .opacity)))
-            .frame(height: 400)
+            .frame(width: 390, height: 430)
             .frame(maxWidth: .infinity)
-            .background(.white.opacity(0.8), in: RoundedRectangle(cornerRadius: 40))
-            .overlay(RoundedRectangle(cornerRadius: 40).stroke(Color(hex: "#EDEEF0"), lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: 40))
-            .shadow(color: Theme.accent.opacity(0.14), radius: 25, y: 20)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 20).onEnded { v in
                 if v.translation.width < -50, step < 2 { withAnimation { step += 1 } }
                 if v.translation.width > 50, step > 0 { withAnimation { step -= 1 } }
             })
-            .padding(.horizontal, 24)
-            .padding(.top, 6)
 
             VStack(alignment: .leading, spacing: 10) {
                 Text(pages[step].title)
-                    .font(.system(size: 30, weight: .heavy)).kerning(-0.3)
+                    .font(.system(size: 32, weight: .heavy)).kerning(-0.5)
                     .foregroundStyle(Theme.ink)
                 Text(pages[step].body)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(Theme.soft)
-                    .lineSpacing(3)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(Theme.graphite)
+                    .lineSpacing(4)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .id(step)
             .transition(.opacity)
             .padding(.horizontal, 28)
-            .padding(.top, 30)
+            .padding(.top, 18)
             .animation(.easeOut(duration: 0.3), value: step)
 
-            Spacer()
+            Spacer(minLength: 0)
 
             VStack(spacing: 22) {
                 PageDots(count: 3, current: $step)
@@ -77,131 +71,249 @@ struct IntroView: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 12)
         }
-        .padding(.top, 8)
         .background(Theme.appBackground.ignoresSafeArea())
     }
 }
 
-// MARK: Step cards
+// MARK: Stages (the picture above the text on each step)
 
-private enum Sample {
-    static let sweater = Item.sample(.top, "sweater", "navy", "#2C4266")
-    static let beige = Item.sample(.bottom, "trousers", "beige", "#C8B08A")
-    static let lightJeans = Item.sample(.bottom, "jeans", "light blue", "#8EAFD3")
-    static let skirt = Item.sample(.bottom, "skirt", "black", "#2A2D33")
-    static let sneakers = Item.sample(.shoes, "sneakers", "white", "#F4F4F2")
-}
-
-/// Step 1: a photo of a sweater turns into a cut-out sticker.
-private struct SnapCard: View {
-    @State private var cut = false
+/// A real cut-out from the asset catalog with a soft shadow under it.
+private struct Cutout: View {
+    let name: String
+    let width: CGFloat
 
     var body: some View {
-        ZStack {
-            SweaterPhoto(color: Color(hex: "#2C4266"))
-                .frame(width: 150, height: 180)
-                .overlay(RoundedRectangle(cornerRadius: 28).stroke(.white, lineWidth: 5))
-                .rotationEffect(.degrees(-7))
-                .shadow(color: Color(hex: "#3C2814").opacity(0.2), radius: 13, y: 12)
-                .offset(x: -80, y: -60)
+        Image("intro-\(name)").resizable().scaledToFit()
+            .frame(width: width)
+            .shadow(color: Theme.shadowInk.opacity(0.18), radius: 7, y: 10)
+            .accessibilityHidden(true)
+    }
+}
 
-            Image(systemName: "arrow.turn.right.down")
-                .font(.system(size: 30, weight: .bold))
-                .foregroundStyle(Theme.accent)
-                .offset(x: 10, y: 30)
+/// Gentle up-and-down float; off when Reduce Motion is on.
+private struct Bob: ViewModifier {
+    var period: Double = 4.2
+    var delay: Double = 0
+    @State private var up = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-            ItemSticker(item: Sample.sweater)
-                .frame(width: 190, height: 190)
-                .offset(x: 60, y: 50)
+    func body(content: Content) -> some View {
+        content
+            .offset(y: up ? -7 : 0)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: period / 2).repeatForever(autoreverses: true).delay(delay)) { up = true }
+            }
+    }
+}
+
+private extension View {
+    func bob(_ period: Double = 4.2, delay: Double = 0) -> some View { modifier(Bob(period: period, delay: delay)) }
+}
+
+/// Step 1: a polaroid of the sweater, then the same sweater cut out, with the chip it was read as.
+private struct SnapStage: View {
+    @State private var scan = false
+    @State private var cut = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            // The photo, in a white polaroid frame.
+            VStack(spacing: 0) {
+                Image("intro-grey-sweater-photo").resizable().scaledToFill()
+                    .frame(width: 142, height: 186).clipped()
+                    .overlay(alignment: .top) {
+                        Capsule().fill(.white).frame(height: 3).padding(.horizontal, 8)
+                            .shadow(color: .white.opacity(0.8), radius: 7)
+                            .offset(y: scan ? 170 : 14)
+                            .opacity(reduceMotion ? 0 : 1)
+                    }
+                    .overlay(ViewfinderCorners().stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round)).padding(10))
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                Text("your photo").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.graphite)
+                    .frame(height: 34)
+            }
+            .padding([.top, .horizontal], 10)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 8))
+            .shadow(color: Theme.shadowInk.opacity(0.18), radius: 17, y: 18)
+            .rotationEffect(.degrees(-7))
+            .offset(x: 34, y: 50)
+            .accessibilityLabel("Photo of a grey sweater")
+
+            ZStack {
+                DashedArrow(head: false).stroke(Theme.ink, style: StrokeStyle(lineWidth: 2.6, lineCap: .round, dash: [4, 6]))
+                DashedArrow(head: true).stroke(Theme.ink, style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
+            }
+            .frame(width: 74, height: 60)
+            .offset(x: 150, y: 270)
+            .accessibilityHidden(true)
+
+            Cutout(name: "grey-sweater", width: 162)
+                .bob()
+                .rotationEffect(.degrees(5))
+                .offset(x: 202, y: 112)
                 .scaleEffect(cut ? 1 : 0.7)
                 .opacity(cut ? 1 : 0)
 
-            HStack(spacing: 8) {
-                Circle().fill(Color(hex: "#2C4266")).frame(width: 14, height: 14)
-                Text("Sweater · Navy").font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.ink)
-                Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(Theme.accent)
-            }
-            .padding(.horizontal, 16).frame(height: 40)
-            .background(.white, in: Capsule())
-            .shadow(color: Theme.accent.opacity(0.2), radius: 14, y: 12)
-            .frame(maxHeight: .infinity, alignment: .bottom)
-            .padding(.bottom, 22)
-            .opacity(cut ? 1 : 0)
+            ReadChip(dot: Color(hex: "#9C9EA1"), text: "Sweater · Grey")
+                .frame(width: 334, alignment: .trailing)
+                .offset(y: 356)
+                .scaleEffect(cut ? 1 : 0.6)
+                .opacity(cut ? 1 : 0)
         }
+        .frame(width: 390, height: 430, alignment: .topLeading)
         .task {
-            try? await Task.sleep(for: .milliseconds(400))
+            if !reduceMotion {
+                withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) { scan = true }
+            }
+            try? await Task.sleep(for: .milliseconds(500))
             withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { cut = true }
         }
     }
 }
 
-/// Step 2: the top, and three suggested bottoms — the best one highlighted.
-private struct MatchCard: View {
-    var body: some View {
-        VStack(spacing: 4) {
-            ItemSticker(item: Sample.sweater).frame(height: 150)
-            Text("Your top").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.soft)
-                .padding(.bottom, 12)
-            HStack(spacing: 10) {
-                option(Sample.beige, "Beige trousers", best: true)
-                option(Sample.lightJeans, "Light jeans", best: false)
-                option(Sample.skirt, "Black skirt", best: false)
-            }
-        }
-        .padding(.horizontal, 16)
-    }
+/// White pill with a color dot, the item type and a green check.
+private struct ReadChip: View {
+    let dot: Color
+    let text: String
 
-    private func option(_ item: Item, _ name: String, best: Bool) -> some View {
-        VStack(spacing: 4) {
-            ItemSticker(item: item).frame(height: 104)
-            Text(name).font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.ink).lineLimit(1)
+    var body: some View {
+        HStack(spacing: 8) {
+            Circle().fill(dot).frame(width: 14, height: 14)
+                .overlay(Circle().stroke(.black.opacity(0.12), lineWidth: 1))
+            Text(text).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.ink)
+            Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(Color(hex: "#2F7D4B"))
         }
-        .frame(maxWidth: .infinity).frame(height: 168, alignment: .bottom).padding(.bottom, 10)
-        .background(.white, in: RoundedRectangle(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).stroke(best ? Theme.accent : .white, lineWidth: 2))
-        .shadow(color: Theme.accent.opacity(0.12), radius: 11, y: 10)
-        .overlay(alignment: .top) {
-            if best {
-                Text("Best match").font(.system(size: 10, weight: .heavy)).foregroundStyle(.white)
-                    .padding(.horizontal, 9).padding(.vertical, 4)
-                    .background(Theme.brandGradient, in: Capsule())
-                    .offset(y: -10)
-            }
-        }
+        .padding(.horizontal, 16).frame(height: 40)
+        .background(Theme.card, in: Capsule())
+        .shadow(color: Theme.shadowInk.opacity(0.18), radius: 13, y: 12)
+        .fixedSize()
     }
 }
 
-/// Step 3: three saved looks fanned out like cards.
-private struct SaveCard: View {
-    private struct Mini: Identifiable {
-        let id: Int; let name: String; let occasion: String; let top: Item; let bottom: Item; let shoes: Item
-        let angle: Double; let x: CGFloat; let y: CGFloat
-    }
-    private let looks = [
-        Mini(id: 0, name: "Coffee walk", occasion: "walk", top: .sample(.top, "hoodie", "cream", "#EFE6D6"),
-             bottom: Sample.lightJeans, shoes: Sample.sneakers, angle: -8, x: -76, y: 16),
-        Mini(id: 1, name: "First date", occasion: "date", top: .sample(.top, "shirt", "pink", "#F3D6DE"),
-             bottom: Sample.skirt, shoes: .sample(.shoes, "loafers", "brown", "#7A5236"), angle: 7, x: 76, y: 16),
-        Mini(id: 2, name: "Library day", occasion: "study", top: Sample.sweater, bottom: Sample.beige, shoes: Sample.sneakers, angle: 0, x: 0, y: 0),
-    ]
-
+/// Step 2: your sweater on top, three bottoms under it; the best one is ringed.
+private struct MatchStage: View {
     var body: some View {
-        ZStack {
-            ForEach(looks) { l in
-                VStack(spacing: 6) {
-                    CollageView(top: l.top, bottom: l.bottom, shoes: l.shoes).frame(width: 130)
-                    Spacer(minLength: 0)
-                    Text(l.name).font(.system(size: 14, weight: .heavy)).foregroundStyle(Theme.ink)
-                    OccasionTag(occasion: l.occasion)
-                }
-                .padding(.top, 16).padding(.bottom, 14)
-                .frame(width: 150, height: 300)
-                .background(.white, in: RoundedRectangle(cornerRadius: 28))
-                .shadow(color: Theme.accent.opacity(0.18), radius: 18, y: 16)
-                .rotationEffect(.degrees(l.angle))
-                .offset(x: l.x, y: l.y)
+        VStack(spacing: 0) {
+            Cutout(name: "grey-sweater", width: 150).bob()
+            Text("Your sweater")
+                .font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.ink)
+                .padding(.horizontal, 12).frame(height: 26)
+                .background(Theme.card, in: Capsule())
+                .padding(.top, 6)
+            HStack(alignment: .bottom, spacing: 12) {
+                option("black-jeans", "Black jeans", width: 50).rotationEffect(.degrees(-4)).offset(y: 6)
+                option("beige-chinos", "Beige chinos", width: 54, best: true)
+                option("grey-trousers", "Grey trousers", width: 58).rotationEffect(.degrees(4)).offset(y: 6)
+            }
+            .padding(.top, 18)
+            Text("Grey and beige are calm neutrals")
+                .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.graphite)
+                .padding(.top, 14)
+        }
+        .padding(.top, 18)
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    private func option(_ name: String, _ label: String, width: CGFloat, best: Bool = false) -> some View {
+        VStack(spacing: 0) {
+            Cutout(name: name, width: width).frame(maxHeight: .infinity)
+            Text(label).font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.ink).lineLimit(1)
+        }
+        .padding(.top, 14).padding(.bottom, 10)
+        .frame(width: 104, height: 150)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 22))
+        .overlay(RoundedRectangle(cornerRadius: 22).stroke(best ? Theme.ink : .clear, lineWidth: 2.5))
+        .shadow(color: Theme.shadowInk.opacity(best ? 0.16 : 0.10), radius: best ? 15 : 12, y: best ? 16 : 10)
+        .overlay(alignment: .top) {
+            if best {
+                Text("Best match").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                    .padding(.horizontal, 10).frame(height: 24)
+                    .background(Theme.ink, in: Capsule())
+                    .offset(y: -12)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(best ? "\(label), best match" : label)
+    }
+}
+
+/// Step 3: three saved looks fanned out, the middle one in front, and a "Saved" chip.
+private struct SaveStage: View {
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            card("blue-shirt", "beige-chinos", "brown-boots", "Coffee walk", "walk")
+                .scaleEffect(0.86, anchor: .bottom).rotationEffect(.degrees(-8), anchor: .bottom)
+                .offset(x: 22, y: 118)
+            card("grey-hoodie", "black-joggers", "run-shoes", "Morning run", "sport")
+                .scaleEffect(0.86, anchor: .bottom).rotationEffect(.degrees(8), anchor: .bottom)
+                .offset(x: 200, y: 118)
+            card("grey-sweater", "black-jeans", "white-sneakers", "Library day", "study")
+                .bob(5)
+                .offset(x: 111, y: 52)
+            Label("Saved to Wardrobe", systemImage: "bookmark.fill")
+                .font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.ink)
+                .padding(.horizontal, 16).frame(height: 40)
+                .background(Theme.card, in: Capsule())
+                .shadow(color: Theme.shadowInk.opacity(0.18), radius: 13, y: 12)
+                .frame(width: 390)
+                .offset(y: 384)
+        }
+        .frame(width: 390, height: 430, alignment: .topLeading)
+    }
+
+    private func card(_ top: String, _ bottom: String, _ shoes: String, _ name: String, _ occasion: String) -> some View {
+        ZStack(alignment: .topLeading) {
+            Cutout(name: top, width: 104).frame(width: 168).offset(y: 14)
+            Cutout(name: bottom, width: 58).rotationEffect(.degrees(-3)).offset(x: 18, y: 92)
+            Cutout(name: shoes, width: 84).rotationEffect(.degrees(4)).offset(x: 74, y: 150)
+            HStack(spacing: 4) {
+                Text(name).font(.system(size: 13, weight: .heavy)).foregroundStyle(Theme.ink)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                Spacer(minLength: 0)
+                OccasionTag(occasion: occasion, size: 10)
+            }
+            .padding(.horizontal, 12)
+            .frame(width: 168, height: 262, alignment: .bottom)
+            .padding(.bottom, 12)
+        }
+        .frame(width: 168, height: 262, alignment: .topLeading)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 26))
+        .clipShape(RoundedRectangle(cornerRadius: 26))
+        .shadow(color: Theme.shadowInk.opacity(0.16), radius: 18, y: 18)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name), \(occasion)")
+    }
+}
+
+/// Four rounded corners of a camera viewfinder.
+private struct ViewfinderCorners: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let l: CGFloat = 20
+        p.move(to: CGPoint(x: r.minX, y: r.minY + l)); p.addLine(to: CGPoint(x: r.minX, y: r.minY)); p.addLine(to: CGPoint(x: r.minX + l, y: r.minY))
+        p.move(to: CGPoint(x: r.maxX - l, y: r.minY)); p.addLine(to: CGPoint(x: r.maxX, y: r.minY)); p.addLine(to: CGPoint(x: r.maxX, y: r.minY + l))
+        p.move(to: CGPoint(x: r.minX, y: r.maxY - l)); p.addLine(to: CGPoint(x: r.minX, y: r.maxY)); p.addLine(to: CGPoint(x: r.minX + l, y: r.maxY))
+        p.move(to: CGPoint(x: r.maxX - l, y: r.maxY)); p.addLine(to: CGPoint(x: r.maxX, y: r.maxY)); p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - l))
+        return p
+    }
+}
+
+/// Dashed curve from the photo to the cut-out, with an arrow head.
+private struct DashedArrow: Shape {
+    let head: Bool
+
+    func path(in r: CGRect) -> Path {
+        let sx = r.width / 74, sy = r.height / 60
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * sx, y: r.minY + y * sy) }
+        var p = Path()
+        if head {
+            p.move(to: pt(51, 36)); p.addLine(to: pt(61, 43)); p.addLine(to: pt(64, 31))
+        } else {
+            p.move(to: pt(6, 8)); p.addQuadCurve(to: pt(60, 40), control: pt(44, 0))
+        }
+        return p
     }
 }
 
@@ -216,7 +328,7 @@ struct PageDots: View {
         HStack(spacing: 6) {
             ForEach(0..<count, id: \.self) { i in
                 Capsule()
-                    .fill(i == current ? AnyShapeStyle(Theme.brandGradient) : AnyShapeStyle(Color(hex: "#CFD1D5")))
+                    .fill(i == current ? Theme.ink : Color(hex: "#C4C4C1"))
                     .frame(width: i == current ? 22 : 8, height: 8)
                     .onTapGesture { withAnimation { current = i } }
             }
@@ -238,26 +350,6 @@ struct WidePillStyle: ButtonStyle {
             .glossy(Capsule())
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
-    }
-}
-
-/// A sweater lying on a beige blanket — stands in for a real photo.
-private struct SweaterPhoto: View {
-    let color: Color
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: 28)
-            .fill(RadialGradient(colors: [Color(hex: "#EFE4D4"), Color(hex: "#D7C6AE")],
-                                 center: UnitPoint(x: 0.3, y: 0.2), startRadius: 10, endRadius: 320))
-            .overlay {
-                SweaterShape()
-                    .fill(color)
-                    .overlay(SweaterShape().fill(LinearGradient(colors: [.white.opacity(0.22), .clear, .black.opacity(0.2)],
-                                                                startPoint: .topLeading, endPoint: .bottomTrailing)))
-                    .aspectRatio(200 / 208, contentMode: .fit)
-                    .padding(18)
-                    .shadow(color: Color(hex: "#3C2814").opacity(0.25), radius: 10, y: 10)
-            }
     }
 }
 

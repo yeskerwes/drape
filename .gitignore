@@ -4,6 +4,7 @@ __pycache__/
 .venv/
 .env
 backend/uploads/
+backend/data/
 .pytest_cache/
 
 # ML

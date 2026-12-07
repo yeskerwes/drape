@@ -74,7 +74,7 @@ struct CarouselRow: View {
                 .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(Theme.deep)
                 .frame(width: 44, height: 44)
-                .background(.white, in: Circle())
+                .background(Theme.card, in: Circle())
                 .shadow(color: Theme.accent.opacity(0.16), radius: 9, y: 8)
         }
         .accessibilityLabel(a11y)
@@ -152,7 +152,7 @@ struct BackHeader<Trailing: View>: View {
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(Theme.ink)
                     .frame(width: 44, height: 44)
-                    .background(.white, in: Circle())
+                    .background(Theme.card, in: Circle())
                     .shadow(color: Theme.accent.opacity(0.12), radius: 8, y: 6)
             }
             .accessibilityLabel("Back")
@@ -174,7 +174,7 @@ struct CollageCard: ViewModifier {
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity)
-            .background(.white.opacity(0.8), in: RoundedRectangle(cornerRadius: 40))
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 40))
             .overlay(RoundedRectangle(cornerRadius: 40).stroke(Color(hex: "#EDEEF0"), lineWidth: 1))
             .shadow(color: Theme.accent.opacity(0.14), radius: 25, y: 20)
     }
@@ -192,7 +192,7 @@ struct SoftPillStyle: ButtonStyle {
             .foregroundStyle(Theme.accent)
             .padding(.horizontal, 22)
             .frame(minHeight: 54)
-            .background(.white, in: Capsule())
+            .background(Theme.card, in: Capsule())
             .shadow(color: Theme.accent.opacity(0.12), radius: 10, y: 8)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)

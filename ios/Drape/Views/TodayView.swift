@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Home: one of your saved looks as a big collage, with "Another" to flip through them.
+/// Home: one of your saved looks laid flat right on the page (flat lay), with ‹ 2 of 5 › to flip through them.
 struct TodayView: View {
     var onSnap: () -> Void
     @EnvironmentObject private var store: WardrobeStore
@@ -14,12 +14,12 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)))
-                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.soft)
+                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.graphite)
                 Text("Your look today")
-                    .font(.system(size: 30, weight: .heavy)).kerning(-0.3).foregroundStyle(Theme.ink)
+                    .font(.system(size: 34, weight: .heavy)).kerning(-0.6).foregroundStyle(Theme.ink)
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 10)
+            .padding(.horizontal, 26)
+            .padding(.top, 6)
 
             if let look { lookCard(look) } else { empty }
         }
@@ -31,40 +31,65 @@ struct TodayView: View {
     }
 
     private func lookCard(_ look: Look) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            NavigationLink(value: look) {
-                CollageView(look)
-                    .padding(.horizontal, 30)
-                    .frame(maxHeight: .infinity)
-                    .collageCard()
-                    .overlay(alignment: .topLeading) { OccasionTag(occasion: look.occasion, size: 12).padding(18) }
-                    .id(look.id)
-                    .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
-                                            removal: .move(edge: .leading).combined(with: .opacity)))
-            }
-            .buttonStyle(.plain)
-            .padding(.horizontal, 20)
-            .padding(.top, 16)
+        let count = store.looks.count
+        return VStack(alignment: .leading, spacing: 0) {
+            NavigationLink(value: look) { FlatLay(look: look) }
+                .buttonStyle(.plain)
+                .frame(maxHeight: .infinity)
+                .padding(.top, 6)
+                .accessibilityLabel("\(look.name): \([look.top, look.bottom, look.shoes].map(\.title).joined(separator: ", "))")
+                .accessibilityHint("Opens the look")
+                .gesture(DragGesture(minimumDistance: 24).onEnded { v in
+                    guard abs(v.translation.width) > abs(v.translation.height) else { return }
+                    if v.translation.width < -50 { step(1) }
+                    if v.translation.width > 50 { step(-1) }
+                })
 
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(look.name).font(.system(size: 22, weight: .heavy)).foregroundStyle(Theme.ink).lineLimit(1)
-                    Text([look.top, look.bottom, look.shoes].map(\.title).joined(separator: " · "))
-                        .font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.soft).lineLimit(1)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 10) {
+                    Text(look.name).font(.system(size: 26, weight: .heavy)).kerning(-0.3)
+                        .foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.8)
+                    OccasionTag(occasion: look.occasion, size: 12)
                 }
-                Spacer(minLength: 0)
-                Button {
-                    withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { index += 1 }
-                } label: {
-                    Label("Another", systemImage: "arrow.triangle.2.circlepath")
-                }
-                .buttonStyle(SoftPillStyle())
-                .disabled(store.looks.count < 2)
-                .accessibilityLabel("Show another look")
+                Text([look.top, look.bottom, look.shoes].map(\.title).joined(separator: " · "))
+                    .font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.graphite).lineLimit(1)
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 16)
+            .padding(.horizontal, 26)
+            .id(look.id)
+            .transition(.opacity)
+
+            if count > 1 {
+                HStack(spacing: 12) {
+                    pagerButton("chevron.left", "Previous look") { step(-1) }
+                    Text("\(index % count + 1) of \(count)")
+                        .font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.graphite)
+                        .monospacedDigit()
+                        .frame(maxWidth: .infinity)
+                    pagerButton("chevron.right", "Next look") { step(1) }
+                }
+                .padding(.horizontal, 26)
+                .padding(.top, 20)
+            }
         }
+        .padding(.bottom, 14)
+        .animation(.spring(response: 0.45, dampingFraction: 0.85), value: index)
+    }
+
+    private func pagerButton(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(Theme.ink)
+                .frame(width: 44, height: 44)
+                .background(Theme.card, in: Circle())
+                .overlay(Circle().strokeBorder(Color(hex: "#D3D3D0"), lineWidth: 1))
+        }
+        .accessibilityLabel(label)
+    }
+
+    private func step(_ by: Int) {
+        guard store.looks.count > 1 else { return }
+        index = (index + by + store.looks.count) % store.looks.count
     }
 
     private var empty: some View {
@@ -76,13 +101,13 @@ struct TodayView: View {
                 Text("No looks yet")
                     .font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.soft)
                     .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(.white, in: Capsule())
+                    .background(Theme.card, in: Capsule())
                     .frame(maxHeight: .infinity, alignment: .top)
                     .padding(.top, 22)
             }
             .frame(maxWidth: .infinity).frame(height: 340)
-            .background(.white.opacity(0.6), in: RoundedRectangle(cornerRadius: 40))
-            .overlay(RoundedRectangle(cornerRadius: 40).stroke(Color(hex: "#C9D8EA"), style: StrokeStyle(lineWidth: 2, dash: [6, 6])))
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 40))
+            .overlay(RoundedRectangle(cornerRadius: 40).stroke(Color(hex: "#C4C4C1"), style: StrokeStyle(lineWidth: 2, dash: [6, 6])))
             .padding(.horizontal, 20).padding(.top, 16)
 
             Text("Snap your first top").font(.system(size: 22, weight: .heavy)).foregroundStyle(Theme.ink).padding(.top, 20)
@@ -100,5 +125,37 @@ struct TodayView: View {
             .frame(height: height).opacity(0.35).grayscale(1)
             .offset(x: x, y: y)
             .accessibilityHidden(true)
+    }
+}
+
+/// The look laid flat: top upper left, bottom upper right, shoes below; each piece slightly turned.
+/// Positions come from the 390 pt wide design and scale with the screen.
+private struct FlatLay: View {
+    let look: Look
+
+    var body: some View {
+        GeometryReader { geo in
+            let k = min(geo.size.width / 390, geo.size.height / 410)
+            ZStack(alignment: .topLeading) {
+                piece(look.bottom, x: 224, y: 30, w: 124, h: 250, angle: 4, k: k)
+                piece(look.top, x: 20, y: 12, w: 196, h: 220, angle: -5, k: k)
+                piece(look.shoes, x: 92, y: 282, w: 196, h: 112, angle: -3, k: k)
+            }
+            .frame(width: 390 * k, height: 410 * k, alignment: .topLeading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .id(look.id)
+        .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
+                                removal: .move(edge: .leading).combined(with: .opacity)))
+        .contentShape(Rectangle())
+    }
+
+    /// Fits the piece inside a w × h box (design points) placed at x, y.
+    private func piece(_ item: Item, x: CGFloat, y: CGFloat, w: CGFloat, h: CGFloat, angle: Double, k: CGFloat) -> some View {
+        ItemSticker(item: item)
+            .frame(width: w * k, height: h * k)
+            .shadow(color: Theme.shadowInk.opacity(0.12), radius: 6, y: 8)
+            .rotationEffect(.degrees(angle))
+            .offset(x: x * k, y: y * k)
     }
 }

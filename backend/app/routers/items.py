@@ -2,6 +2,7 @@ import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
@@ -16,6 +17,31 @@ router = APIRouter(prefix="/items", tags=["items"])
 recognizer = Recognizer(settings.model_path)
 
 MAX_BYTES = 8 * 1024 * 1024
+PHOTO_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/heic": ".heic", "image/webp": ".webp"}
+
+
+async def read_photo(photo: UploadFile) -> bytes:
+    if photo.content_type not in PHOTO_TYPES:
+        raise HTTPException(415, "Send a JPEG, PNG, HEIC or WebP photo")
+    data = await photo.read()
+    if len(data) > MAX_BYTES:
+        raise HTTPException(413, "Photo is larger than 8 MB")
+    return data
+
+
+def save_photo(data: bytes, content_type: str | None) -> Path:
+    upload_dir = Path(settings.upload_dir)
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    path = upload_dir / f"{uuid.uuid4().hex}{PHOTO_TYPES.get(content_type or '', '.jpg')}"
+    path.write_bytes(data)
+    return path
+
+
+def remove_photo(item: Item) -> None:
+    """Deletes the item's photo file, if it has one."""
+    if item.image_path:
+        Path(item.image_path).unlink(missing_ok=True)
+        item.image_path = None
 
 
 @router.post("", response_model=RecognitionOut, status_code=201)
@@ -25,19 +51,9 @@ async def upload_item(
     db: Session = Depends(get_db),
 ) -> RecognitionOut:
     """Photo in -> category + color out, saved to the wardrobe."""
-    if photo.content_type not in {"image/jpeg", "image/png", "image/heic", "image/webp"}:
-        raise HTTPException(415, "Send a JPEG, PNG, HEIC or WebP photo")
-    data = await photo.read()
-    if len(data) > MAX_BYTES:
-        raise HTTPException(413, "Photo is larger than 8 MB")
-
+    data = await read_photo(photo)
     result = recognizer.recognize(data, hint=hint)
-
-    upload_dir = Path(settings.upload_dir)
-    upload_dir.mkdir(parents=True, exist_ok=True)
-    ext = {"image/png": ".png", "image/webp": ".webp", "image/heic": ".heic"}.get(photo.content_type or "", ".jpg")
-    path = upload_dir / f"{uuid.uuid4().hex}{ext}"
-    path.write_bytes(data)
+    path = save_photo(data, photo.content_type)
 
     item = Item(
         slot=result.slot,
@@ -59,6 +75,15 @@ def list_items(slot: str | None = None, db: Session = Depends(get_db)) -> list[I
     if slot:
         query = query.where(Item.slot == slot)
     return list(db.scalars(query))
+
+
+@router.get("/{item_id}/photo")
+def item_photo(item_id: int, db: Session = Depends(get_db)) -> FileResponse:
+    """The original photo. The app cuts the background out itself."""
+    item = db.get(Item, item_id)
+    if item is None or not item.image_path or not Path(item.image_path).is_file():
+        raise HTTPException(404, "No photo")
+    return FileResponse(item.image_path)
 
 
 @router.patch("/{item_id}", response_model=ItemOut)
@@ -91,5 +116,6 @@ def delete_item(item_id: int, db: Session = Depends(get_db)) -> None:
     # Looks with this item go too. Done here because SQLite ignores ON DELETE CASCADE
     # unless foreign keys are switched on for the connection.
     db.execute(delete(Look).where(or_(Look.top_id == item_id, Look.bottom_id == item_id, Look.shoes_id == item_id)))
+    remove_photo(item)
     db.delete(item)
     db.commit()

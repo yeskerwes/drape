@@ -70,6 +70,14 @@ final class APIClient {
         return try await sendJSON("items/\(id)", method: "PATCH", body: Patch(category: category, colorName: colorName))
     }
 
+    /// The item's original photo, as it was uploaded (background not removed).
+    func photo(itemId: Int) async throws -> Data {
+        let (data, response) = try await session.data(from: baseURL.appending(path: "items/\(itemId)/photo"))
+        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(code) else { throw APIError.badStatus(code, "") }
+        return data
+    }
+
     func deleteItem(id: Int) async throws {
         var req = URLRequest(url: baseURL.appending(path: "items/\(id)"))
         req.httpMethod = "DELETE"

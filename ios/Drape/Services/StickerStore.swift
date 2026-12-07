@@ -2,10 +2,15 @@ import UIKit
 import Vision
 import CoreImage
 
-/// Cut-out photos of the user's tops, saved on the phone by item id.
-/// The background is removed on the device (Vision, iOS 17); the server only gets the original photo.
-final class StickerStore {
+/// Cut-out photos of items, saved on the phone by item id.
+/// The background is removed on the device (Vision, iOS 17); the server only keeps the original photo.
+/// Items whose photo is only on the server (the basic set, or items added from another phone)
+/// are downloaded and cut out once, see `fetchMissing`.
+final class StickerStore: ObservableObject {
     static let shared = StickerStore()
+
+    /// Goes up when downloaded stickers arrive, so views showing stickers redraw.
+    @MainActor @Published private(set) var version = 0
 
     private let cache = NSCache<NSNumber, UIImage>()
     private let folder: URL = {
@@ -23,13 +28,56 @@ final class StickerStore {
         return img
     }
 
-    /// The item's sticker: the user's cut-out photo, or for a starter-set item a photo sticker
-    /// shipped with the app (Assets: "basic-<category>-<color>"), if there is one.
+    /// The item's sticker: the cut-out made on this phone, the cut-out of its server photo,
+    /// or for a starter-set item a photo sticker shipped with the app (Assets: "basic-<category>-<color>").
     func image(for item: Item) -> UIImage? {
         if let own = image(for: item.id) { return own }
+        if let remote = remoteImage(for: item) { return remote }
         guard item.isBasic else { return nil }
         let name = "basic-\(item.category)-\(item.colorName)".lowercased().replacingOccurrences(of: " ", with: "-")
         return UIImage(named: name)
+    }
+
+    // MARK: Server photos
+
+    /// One file per item and photo: a replaced photo on the server gets a new name, so it is fetched again.
+    private func remoteFile(for item: Item) -> URL? {
+        guard let path = item.imagePath, !path.isEmpty else { return nil }
+        let photo = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
+        return folder.appending(path: "remote-\(item.id)-\(photo).png")
+    }
+
+    private func remoteImage(for item: Item) -> UIImage? {
+        guard let url = remoteFile(for: item) else { return nil }
+        let key = url.lastPathComponent as NSString
+        if let img = remoteCache.object(forKey: key) { return img }
+        guard let data = try? Data(contentsOf: url), let img = UIImage(data: data) else { return nil }
+        remoteCache.setObject(img, forKey: key)
+        return img
+    }
+
+    private let remoteCache = NSCache<NSString, UIImage>()
+    @MainActor private var fetching = Set<String>()
+
+    /// Downloads and cuts out the server photos this phone has no sticker for yet, one at a time.
+    /// Items whose photo can't be cut out keep their drawn sticker.
+    @MainActor func fetchMissing(_ items: [Item]) async {
+        for item in items where image(for: item.id) == nil {
+            guard let url = remoteFile(for: item), remoteImage(for: item) == nil,
+                  fetching.insert(url.lastPathComponent).inserted else { continue }
+            defer { fetching.remove(url.lastPathComponent) }
+            guard let data = try? await APIClient.shared.photo(itemId: item.id),
+                  let photo = UIImage(data: data) else { continue }
+            // A PNG whose background is already transparent is a finished sticker: used as it is.
+            let cut = photo.hasTransparentCorner ? photo : await Self.cutOut(photo)
+            guard let sticker = cut else { continue }
+            // Drop the sticker of a photo that was replaced.
+            let old = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            for file in old where file.lastPathComponent.hasPrefix("remote-\(item.id)-") { try? FileManager.default.removeItem(at: file) }
+            try? sticker.pngData()?.write(to: url)
+            remoteCache.setObject(sticker, forKey: url.lastPathComponent as NSString)
+            version += 1
+        }
     }
 
     func save(_ image: UIImage, for id: Int) {
@@ -179,6 +227,18 @@ extension StickerStore {
 }
 
 private extension UIImage {
+    /// True when the top-left pixel is see-through: the photo was already cut out.
+    var hasTransparentCorner: Bool {
+        guard let cg = cgImage, ![.none, .noneSkipFirst, .noneSkipLast].contains(cg.alphaInfo) else { return false }
+        var px = [UInt8](repeating: 0, count: 4)
+        guard let ctx = CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+        // Draw the image so that its top-left pixel lands on the 1×1 canvas.
+        ctx.draw(cg, in: CGRect(x: 0, y: 1 - cg.height, width: cg.width, height: cg.height))
+        return px[3] < 10
+    }
+
     /// Camera photos carry an orientation flag; Vision wants upright pixels.
     func normalized() -> UIImage {
         guard imageOrientation != .up else { return self }

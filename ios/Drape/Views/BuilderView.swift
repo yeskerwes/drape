@@ -116,7 +116,7 @@ struct SaveLookView: View {
                 .focused($nameFocused)
                 .submitLabel(.done)
                 .padding(.horizontal, 16).frame(height: 54)
-                .background(.white, in: RoundedRectangle(cornerRadius: 18))
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
                 .overlay(RoundedRectangle(cornerRadius: 18).stroke(nameFocused ? Theme.accent : .clear, lineWidth: 2))
                 .shadow(color: Theme.accent.opacity(0.1), radius: 10, y: 8)
                 .padding(.horizontal, 20)

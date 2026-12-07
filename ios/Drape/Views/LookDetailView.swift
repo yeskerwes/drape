@@ -52,7 +52,7 @@ struct LookDetailView: View {
             Spacer()
         }
         .padding(8).padding(.trailing, 6)
-        .background(.white, in: RoundedRectangle(cornerRadius: 20))
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
         .shadow(color: Theme.accent.opacity(0.08), radius: 9, y: 8)
         .accessibilityElement(children: .combine)
     }

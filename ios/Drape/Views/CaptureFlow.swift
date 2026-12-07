@@ -99,7 +99,7 @@ struct CaptureFlow: View {
                     Image(systemName: "photo.on.rectangle")
                         .font(.system(size: 20, weight: .semibold)).foregroundStyle(Theme.accent)
                         .frame(width: 56, height: 56)
-                        .background(.white, in: RoundedRectangle(cornerRadius: 18))
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
                         .shadow(color: Theme.accent.opacity(0.12), radius: 10, y: 8)
                 }
                 .accessibilityLabel("Choose from gallery")
@@ -133,7 +133,7 @@ struct CaptureFlow: View {
         Button(action: action) {
             Image(systemName: icon).font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.ink)
                 .frame(width: 44, height: 44)
-                .background(.white, in: Circle())
+                .background(Theme.card, in: Circle())
                 .shadow(color: Theme.accent.opacity(0.12), radius: 8, y: 6)
         }
         .accessibilityLabel(label)
@@ -201,7 +201,7 @@ struct RecognizedView: View {
                 }
                     .font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.ink)
                     .padding(.horizontal, 12).padding(.vertical, 8)
-                    .background(.white, in: Capsule())
+                    .background(Theme.card, in: Capsule())
                     .shadow(color: .black.opacity(0.1), radius: 9, y: 8)
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .padding(.bottom, 14)
@@ -246,7 +246,7 @@ struct RecognizedView: View {
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.white, in: RoundedRectangle(cornerRadius: 28))
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 28))
             .shadow(color: Theme.accent.opacity(0.1), radius: 14, y: 10)
             .padding(.horizontal, 20).padding(.top, 16)
 

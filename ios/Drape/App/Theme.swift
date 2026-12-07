@@ -31,11 +31,19 @@ enum Theme {
         ],
         startPoint: .top, endPoint: .bottom
     )
-    /// Background behind every screen: light grey, a touch darker at the bottom.
+    /// Background behind every screen: neutral "concrete" grey, a touch darker at the bottom.
     static let appBackground = LinearGradient(
-        colors: [Color(hex: "#F4F4F6"), Color(hex: "#EBECEE")],
+        colors: [Color(hex: "#E8E8E6"), Color(hex: "#E3E3E1")],
         startPoint: .top, endPoint: .bottom
     )
+    /// Cards, chips and tiles on the concrete background.
+    static let card = Color(hex: "#F4F4F2")
+    /// A step darker than the background: the circle the intro clothes sit on, inactive dots.
+    static let stone = Color(hex: "#DADAD7")
+    /// Neutral dark grey for secondary text on concrete.
+    static let graphite = Color(hex: "#5F5F5C")
+    /// Neutral shadow under clothes and cards.
+    static let shadowInk = Color.black
 
     /// Occasion tag colors from the style guide: (background, text).
     static func occasionColors(_ occasion: String) -> (bg: Color, fg: Color) {

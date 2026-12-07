@@ -18,6 +18,7 @@ CATEGORIES: dict[str, str] = {
     "jeans": "bottom",
     "chinos": "bottom",
     "trousers": "bottom",
+    "joggers": "bottom",
     "shorts": "bottom",
     "skirt": "bottom",
     "sneakers": "shoes",

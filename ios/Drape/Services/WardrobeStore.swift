@@ -21,6 +21,14 @@ final class WardrobeStore: ObservableObject {
             self.looks = try await looks
         } catch {
             errorMessage = error.localizedDescription
+            return
+        }
+        // Server photos (the basic set) become stickers in the background; the wardrobe
+        // lists basics only once they have one, so it is redrawn as they arrive.
+        let all = self.items
+        Task {
+            await StickerStore.shared.fetchMissing(all)
+            objectWillChange.send()
         }
     }
 

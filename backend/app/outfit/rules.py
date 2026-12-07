@@ -24,7 +24,7 @@ CLASHES = {
     frozenset({"yellow", "pink"}),
 }
 
-WARM = {"sweater", "hoodie", "jacket", "jeans", "trousers", "boots"}
+WARM = {"sweater", "hoodie", "jacket", "jeans", "trousers", "joggers", "boots"}
 COLD_UNFRIENDLY = {"shorts", "skirt", "loafers"}
 HOT_UNFRIENDLY = {"sweater", "hoodie", "jacket", "boots"}
 
@@ -32,6 +32,7 @@ OCCASION_FIT = {
     "work": {"shirt", "trousers", "chinos", "loafers", "sweater", "boots"},
     "study": {"sweater", "hoodie", "t-shirt", "jeans", "chinos", "sneakers", "boots"},
     "evening": {"shirt", "jacket", "trousers", "jeans", "loafers", "boots"},
+    "sport": {"hoodie", "t-shirt", "shorts", "joggers", "sneakers"},
     "everyday": set(),  # anything goes
 }
 
