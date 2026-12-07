@@ -4,37 +4,51 @@ import SwiftUI
 struct LookDetailView: View {
     @State var look: Look
     @State private var editing = false
+    @EnvironmentObject private var tabBar: TabBarState
 
     var body: some View {
         VStack(spacing: 0) {
             BackHeader(title: look.name) { OccasionTag(occasion: look.occasion, size: 12) }
 
-            CollageView(look)
-                .frame(height: 290)
-                .padding(.vertical, 20)
-                .collageCard()
-                .padding(.horizontal, 20).padding(.top, 4)
+            ScrollView {
+                VStack(spacing: 0) {
+                    CollageView(look)
+                        .frame(height: 290)
+                        .padding(.vertical, 20)
+                        .collageCard()
+                        .padding(.horizontal, 20).padding(.top, 4)
 
-            VStack(spacing: 8) {
-                row(look.top, "Top")
-                row(look.bottom, "Bottom")
-                row(look.shoes, "Shoes")
+                    VStack(spacing: 8) {
+                        row(look.top, "Top")
+                        row(look.bottom, "Bottom")
+                        row(look.shoes, "Shoes")
+                    }
+                    .padding(.horizontal, 20).padding(.top, 16)
+                }
+                .padding(.bottom, 16)
             }
-            .padding(.horizontal, 20).padding(.top, 16)
-
-            Spacer(minLength: 0)
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.always)
+        }
+        .safeAreaInset(edge: .bottom) {
             Button { editing = true } label: { Label("Edit look", systemImage: "pencil") }
                 .buttonStyle(WidePillStyle())
-                .padding(.horizontal, 20).padding(.bottom, 12)
+                .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 12)
         }
-        .safeAreaPadding(.bottom, PillTabBar.contentInset) // shown inside a tab, above the tab bar
         .background(Theme.appBackground.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
-        .fullScreenCover(isPresented: $editing) {
+        // No tab bar on a look: the screen gets the whole height.
+        .onAppear { tabBar.hidden = true }
+        .onDisappear { tabBar.hidden = false }
+        // A sheet, so pulling it down closes it (same as Cancel).
+        .sheet(isPresented: $editing) {
             LookEditView(look: look) { updated in
                 if let updated { look = updated }
                 editing = false
             }
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(32)
+            .presentationBackground(Theme.appBackground)
         }
     }
 
@@ -76,16 +90,26 @@ struct LookEditView: View {
     var body: some View {
         VStack(spacing: 0) {
             EditorHeader(title: "Edit look", onCancel: { onClose(nil) }, onShuffle: shuffle)
-            CarouselRow(items: tops, index: $t, height: 150, label: "top").padding(.bottom, 14)
-            CarouselRow(items: bottoms, index: $b, height: 210, label: "bottom").padding(.bottom, 14)
-            CarouselRow(items: shoes, index: $s, height: 104, label: "shoes")
-            Spacer(minLength: 0)
-            OccasionChips(selection: $occasion)
-                .padding(.horizontal, 20).padding(.bottom, 14)
+                .padding(.top, 8)
+            // Scrolls (and bounces) like any other screen; pulled down from the top it closes the sheet.
+            ScrollView {
+                VStack(spacing: 0) {
+                    CarouselRow(items: tops, index: $t, height: 150, label: "top").padding(.bottom, 14)
+                    CarouselRow(items: bottoms, index: $b, height: 210, label: "bottom").padding(.bottom, 14)
+                    CarouselRow(items: shoes, index: $s, height: 104, label: "shoes").padding(.bottom, 20)
+                    OccasionChips(selection: $occasion)
+                        .padding(.horizontal, 20)
+                }
+                .padding(.top, 6).padding(.bottom, 16)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.always)
+        }
+        .safeAreaInset(edge: .bottom) {
             Button { Task { await save() } } label: { Label(saving ? "Saving…" : "Save look", systemImage: "checkmark") }
                 .buttonStyle(WidePillStyle())
                 .disabled(saving || tops.isEmpty || bottoms.isEmpty || shoes.isEmpty)
-                .padding(.horizontal, 20).padding(.bottom, 12)
+                .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 12)
         }
         .background(Theme.appBackground.ignoresSafeArea())
         .onAppear {

@@ -18,6 +18,8 @@ struct BuilderView: View {
         VStack(spacing: 0) {
             EditorHeader(title: "Build your look", onCancel: onCancel, onShuffle: shuffle)
 
+            ScrollView {
+            VStack(spacing: 0) {
             VStack(spacing: 4) {
                 ItemSticker(item: top).frame(height: 150)
                 HStack(spacing: 8) {
@@ -35,7 +37,7 @@ struct BuilderView: View {
             .padding(.bottom, 14)
 
             if loading {
-                Color.clear.frame(maxHeight: .infinity) // the Matching screen covers everything meanwhile
+                Color.clear.frame(height: 340) // the Matching screen covers everything meanwhile
             } else {
                 CarouselRow(items: bottoms.map(\.item), index: $b, height: 210, label: "bottom", tag: { tag(bottoms[$0]) })
                     .padding(.bottom, 14)
@@ -47,7 +49,13 @@ struct BuilderView: View {
                 }
             }
 
-            Spacer(minLength: 0)
+            }
+            .padding(.bottom, 16)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.always)
+        }
+        .safeAreaInset(edge: .bottom) {
             Button {
                 if let bi = bottoms[safe: b]?.item, let si = shoes[safe: s]?.item { onSave(bi, si) }
             } label: { Label("Save look", systemImage: "checkmark") }
@@ -104,6 +112,8 @@ struct SaveLookView: View {
         VStack(alignment: .leading, spacing: 0) {
             BackHeader(title: "Save look")
 
+            ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
             CollageView(top: top, bottom: bottom, shoes: shoes)
                 .frame(height: 260)
                 .padding(.vertical, 20)
@@ -130,14 +140,20 @@ struct SaveLookView: View {
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(on ? c.fg : Theme.soft)
                         .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(on ? c.bg : .white, in: RoundedRectangle(cornerRadius: 18))
+                        .background(on ? c.bg : Theme.card, in: RoundedRectangle(cornerRadius: 18))
                         .overlay(RoundedRectangle(cornerRadius: 18).stroke(on ? c.fg : .clear, lineWidth: 2))
                         .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
             .padding(.horizontal, 20)
-
-            Spacer(minLength: 0)
+            }
+            .padding(.bottom, 16)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.always)
+            .scrollDismissesKeyboard(.interactively)
+        }
+        .safeAreaInset(edge: .bottom) {
             Button(saving ? "Saving…" : "Save to Wardrobe") { Task { await save() } }
                 .buttonStyle(WidePillStyle())
                 .disabled(saving)

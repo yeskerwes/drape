@@ -5,12 +5,14 @@ struct TodayView: View {
     var onSnap: () -> Void
     @EnvironmentObject private var store: WardrobeStore
     @State private var index = 0
+    @State private var picked = false // random look once, not again on coming back from a look
 
     private var look: Look? {
         store.looks.isEmpty ? nil : store.looks[index % store.looks.count]
     }
 
     var body: some View {
+        ScrollView {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)))
@@ -23,11 +25,17 @@ struct TodayView: View {
 
             if let look { lookCard(look) } else { empty }
         }
-        .frame(maxHeight: .infinity, alignment: .top)
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.always)
         .background(Theme.appBackground.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(for: Look.self) { LookDetailView(look: $0) }
-        .onAppear { if store.looks.count > 1 { index = Int.random(in: 0..<store.looks.count) } }
+        .onAppear {
+            guard !picked, store.looks.count > 1 else { return }
+            picked = true
+            index = Int.random(in: 0..<store.looks.count)
+        }
     }
 
     private func lookCard(_ look: Look) -> some View {
@@ -35,11 +43,11 @@ struct TodayView: View {
         return VStack(alignment: .leading, spacing: 0) {
             NavigationLink(value: look) { FlatLay(look: look) }
                 .buttonStyle(.plain)
-                .frame(maxHeight: .infinity)
+                .aspectRatio(390 / 410, contentMode: .fit)
                 .padding(.top, 6)
                 .accessibilityLabel("\(look.name): \([look.top, look.bottom, look.shoes].map(\.title).joined(separator: ", "))")
                 .accessibilityHint("Opens the look")
-                .gesture(DragGesture(minimumDistance: 24).onEnded { v in
+                .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { v in
                     guard abs(v.translation.width) > abs(v.translation.height) else { return }
                     if v.translation.width < -50 { step(1) }
                     if v.translation.width > 50 { step(-1) }

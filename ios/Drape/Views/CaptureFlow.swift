@@ -57,6 +57,8 @@ struct CaptureFlow: View {
     // MARK: Camera screen
 
     private var camera: some View {
+        GeometryReader { geo in
+        ScrollView {
         VStack(spacing: 0) {
             HStack {
                 circleButton("xmark", "Close") { close(saved: false) }
@@ -116,6 +118,11 @@ struct CaptureFlow: View {
             }
             .padding(.horizontal, 32).padding(.vertical, 22)
             .disabled(working)
+        }
+        .frame(height: geo.size.height)
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.always)
         }
         .background(Theme.appBackground.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
@@ -182,6 +189,8 @@ struct RecognizedView: View {
         VStack(spacing: 0) {
             BackHeader(title: "Your item")
 
+            ScrollView {
+            VStack(spacing: 0) {
             ZStack {
                 ItemSticker(item: item).frame(height: 200)
                 if let photo {
@@ -249,9 +258,13 @@ struct RecognizedView: View {
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 28))
             .shadow(color: Theme.accent.opacity(0.1), radius: 14, y: 10)
             .padding(.horizontal, 20).padding(.top, 16)
-
-            Spacer(minLength: 0)
-
+            }
+            .padding(.bottom, 16)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.always)
+        }
+        .safeAreaInset(edge: .bottom) {
             HStack(spacing: 10) {
                 Button("Retake", action: onRetake).buttonStyle(SoftPillStyle())
                 Button("Find matches") { onNext(item) }.buttonStyle(WidePillStyle())

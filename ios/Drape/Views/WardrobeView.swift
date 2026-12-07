@@ -37,6 +37,7 @@ struct WardrobeView: View {
             }
             .padding(.bottom, 20)
         }
+        .scrollBounceBehavior(.always)
         .background(Theme.appBackground.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(for: Look.self) { LookDetailView(look: $0) }

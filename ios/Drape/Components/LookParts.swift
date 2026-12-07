@@ -34,7 +34,9 @@ struct CarouselRow: View {
                 .opacity(n > 1 ? 1 : 0)
             }
             .frame(height: height)
-            .gesture(DragGesture(minimumDistance: 20).onEnded { v in
+            // Simultaneous, so a vertical drag still scrolls the screen; only a mostly sideways drag flips.
+            .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { v in
+                guard abs(v.translation.width) > abs(v.translation.height) else { return }
                 if v.translation.width < -40 { step(1) } else if v.translation.width > 40 { step(-1) }
             })
 
