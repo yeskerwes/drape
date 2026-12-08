@@ -35,3 +35,30 @@ def test_dominant_color_of_navy_photo():
     buf = BytesIO()
     img.save(buf, format="PNG")
     assert dominant_color(buf.getvalue())[0] == "navy"
+
+
+def test_style_keeps_smart_and_sporty_apart():
+    shirt = Piece("shirt", "white")
+    trousers, _ = score(shirt, Piece("trousers", "navy"), None, "everyday")
+    joggers, reason = score(shirt, Piece("joggers", "navy"), None, "everyday")
+    assert trousers > joggers
+    assert "style" in reason
+
+
+def test_shoes_follow_the_trousers():
+    top = Piece("t-shirt", "white")
+    jeans = Piece("jeans", "blue")
+    sneakers, _ = score(top, Piece("sneakers", "white"), None, "everyday", bottom=jeans)
+    loafers, _ = score(top, Piece("loafers", "black"), None, "everyday", bottom=jeans)
+    assert sneakers > loafers
+
+
+def test_blue_jeans_count_as_neutral():
+    s, reason = color_score(Piece("jeans", "blue").tone, "red")
+    assert s >= 0.9
+    assert "denim" in reason
+
+
+def test_all_black_is_fine():
+    s, _ = color_score("black", "black")
+    assert s >= 0.8

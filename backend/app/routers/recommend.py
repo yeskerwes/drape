@@ -11,11 +11,14 @@ from ..weather import current_weather
 router = APIRouter(tags=["outfits"])
 
 
-def _rank(db: Session, top: Item, slot: str, temp: float | None, occasion: str, limit: int) -> list[Suggestion]:
+def _rank(db: Session, top: Item, slot: str, temp: float | None, occasion: str, limit: int,
+          bottom: Item | None = None) -> list[Suggestion]:
+    """Items of `slot` for this top, best first. Shoes are also matched to `bottom` (the best bottom)."""
     anchor = Piece(top.category, top.color_name)
+    with_bottom = Piece(bottom.category, bottom.color_name) if bottom else None
     out = []
     for item in db.scalars(select(Item).where(Item.slot == slot)):
-        s, reason = score(anchor, Piece(item.category, item.color_name), temp, occasion)
+        s, reason = score(anchor, Piece(item.category, item.color_name), temp, occasion, bottom=with_bottom)
         if item.source == "photo":
             s += 0.05  # prefer the user's own clothes over basics
         out.append(Suggestion(item=ItemOut.model_validate(item), score=round(min(s, 1.0), 3), reason=reason))
@@ -39,10 +42,9 @@ async def recommend(
     if lat is not None and lon is not None:
         w = await current_weather(lat, lon)
         temp = w.temperature_c if w else None
-    return Recommendation(
-        bottoms=_rank(db, top, "bottom", temp, occasion, limit),
-        shoes=_rank(db, top, "shoes", temp, occasion, limit),
-    )
+    bottoms = _rank(db, top, "bottom", temp, occasion, limit)
+    best_bottom = db.get(Item, bottoms[0].item.id) if bottoms else None
+    return Recommendation(bottoms=bottoms, shoes=_rank(db, top, "shoes", temp, occasion, limit, bottom=best_bottom))
 
 
 @router.get("/today", response_model=TodayOut)
@@ -56,7 +58,8 @@ async def today(lat: float, lon: float, occasion: str = "everyday", db: Session 
         return TodayOut(weather=weather, top=None, bottom=None, shoes=None, explanation="Add a top to get started.")
     best_top = max(tops, key=lambda t: (weather_score(t.category, temp)[0], t.source == "photo"))
     bottom = next(iter(_rank(db, best_top, "bottom", temp, occasion, 1)), None)
-    shoes = next(iter(_rank(db, best_top, "shoes", temp, occasion, 1)), None)
+    bottom_item = db.get(Item, bottom.item.id) if bottom else None
+    shoes = next(iter(_rank(db, best_top, "shoes", temp, occasion, 1, bottom=bottom_item)), None)
     top_s = Suggestion(item=ItemOut.model_validate(best_top), score=1.0, reason=f"Picked for {temp:.0f}°.")
     explanation = " ".join(dict.fromkeys(s.reason for s in (bottom, shoes) if s))  # no repeated sentences
     return TodayOut(weather=weather, top=top_s, bottom=bottom, shoes=shoes, explanation=explanation)

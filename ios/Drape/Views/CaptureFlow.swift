@@ -13,6 +13,7 @@ struct CaptureFlow: View {
     @State private var lastPhoto: UIImage?
     /// The item uploaded for this snap; deleted again unless a look is saved with it.
     @State private var pending: Item?
+    @StateObject private var liveCamera = LiveCamera()
 
     enum Route: Hashable {
         case item(Item, confidence: Double)
@@ -70,9 +71,7 @@ struct CaptureFlow: View {
             .padding(.horizontal, 20).frame(height: 56)
 
             ZStack {
-                RoundedRectangle(cornerRadius: 36)
-                    .fill(RadialGradient(colors: [Color(hex: "#EFE4D4"), Color(hex: "#D7C6AE")],
-                                         center: UnitPoint(x: 0.3, y: 0.2), startRadius: 10, endRadius: 420))
+                viewfinderBackground
                 FrameCorners().padding(.horizontal, 36).padding(.vertical, 74)
                 VStack {
                     Text("Place the top inside the frame")
@@ -82,7 +81,9 @@ struct CaptureFlow: View {
                         .padding(.top, 20)
                     Spacer()
                     Text("One item · plain background · good light")
-                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.ink.opacity(0.6))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(liveCamera.state == .running ? .white : Theme.ink.opacity(0.6))
+                        .shadow(color: .black.opacity(liveCamera.state == .running ? 0.4 : 0), radius: 4)
                         .padding(.bottom, 22)
                 }
                 if working {
@@ -106,7 +107,8 @@ struct CaptureFlow: View {
                 }
                 .accessibilityLabel("Choose from gallery")
                 Spacer()
-                Button { showCamera = true } label: {
+                // Live camera: take the photo right here. No camera (simulator, no access): the system picker.
+                Button { liveCamera.state == .running ? liveCamera.capture { process($0) } : (showCamera = true) } label: {
                     Color.clear.frame(width: 70, height: 70).glossy(Circle())
                         .padding(6)
                         .overlay(Circle().stroke(.white, lineWidth: 5))
@@ -127,12 +129,43 @@ struct CaptureFlow: View {
         .background(Theme.appBackground.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showCamera) { CameraPicker { process($0) }.ignoresSafeArea() }
+        .onAppear { liveCamera.start() }
+        .onDisappear { liveCamera.stop() }
         .onChange(of: galleryPick) { _, pick in
             guard let pick else { return }
             galleryPick = nil
             Task {
                 if let data = try? await pick.loadTransferable(type: Data.self), let img = UIImage(data: data) { process(img) }
             }
+        }
+    }
+
+    /// The live camera when there is one; otherwise the warm placeholder, plus a note if access was denied.
+    @ViewBuilder private var viewfinderBackground: some View {
+        let shape = RoundedRectangle(cornerRadius: 36)
+        switch liveCamera.state {
+        case .running:
+            CameraPreview(session: liveCamera.session).clipShape(shape)
+        case .denied:
+            shape.fill(Color(hex: "#D7C6AE"))
+                .overlay {
+                    VStack(spacing: 10) {
+                        Text("Camera access is off").font(.system(size: 16, weight: .heavy)).foregroundStyle(Theme.ink)
+                        Text("Turn it on in Settings, or pick a photo from the gallery.")
+                            .font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.soft)
+                            .multilineTextAlignment(.center)
+                        Button("Open Settings") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                        }
+                        .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                        .padding(.horizontal, 16).frame(height: 38)
+                        .background(Theme.ink, in: Capsule())
+                    }
+                    .padding(40)
+                }
+        default:
+            shape.fill(RadialGradient(colors: [Color(hex: "#EFE4D4"), Color(hex: "#D7C6AE")],
+                                      center: UnitPoint(x: 0.3, y: 0.2), startRadius: 10, endRadius: 420))
         }
     }
 

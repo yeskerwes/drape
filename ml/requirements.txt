@@ -1,0 +1,4 @@
+# Training and model inference. The server only needs torch when a trained model is present.
+torch>=2.9
+torchvision>=0.24
+pyarrow>=17

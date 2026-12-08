@@ -1,37 +1,76 @@
-"""Outfit engine: color rules + weather + occasion, with a short explanation."""
+"""Outfit engine: style, color, weather and occasion rules, with a short explanation.
+
+For a top, every bottom gets a score 0..1; every pair of shoes is scored against the top and the
+best bottom, so the three pieces work as one look. Weights: style 35%, color 40%, weather 15%,
+occasion 10%. The reason shown in the app is the strongest point (or the main problem).
+"""
 
 from dataclasses import dataclass
 
 NEUTRALS = {"black", "white", "grey", "navy", "beige"}
 EARTH = {"brown", "olive", "beige"}
+LIGHT = {"white", "beige", "light blue", "pink", "yellow"}
+DARK = {"black", "navy", "brown", "burgundy", "olive"}
 
 # Pairs that look good together beyond neutrals.
 GOOD_PAIRS = {
     frozenset({"navy", "beige"}),
+    frozenset({"navy", "white"}),
     frozenset({"light blue", "navy"}),
     frozenset({"light blue", "beige"}),
+    frozenset({"light blue", "grey"}),
     frozenset({"blue", "white"}),
+    frozenset({"blue", "beige"}),
     frozenset({"burgundy", "grey"}),
     frozenset({"burgundy", "navy"}),
+    frozenset({"burgundy", "beige"}),
     frozenset({"olive", "white"}),
+    frozenset({"olive", "beige"}),
+    frozenset({"olive", "black"}),
     frozenset({"brown", "light blue"}),
+    frozenset({"brown", "beige"}),
+    frozenset({"brown", "white"}),
     frozenset({"pink", "grey"}),
+    frozenset({"green", "beige"}),
 }
 CLASHES = {
     frozenset({"red", "pink"}),
     frozenset({"red", "green"}),
     frozenset({"red", "burgundy"}),
     frozenset({"yellow", "pink"}),
+    frozenset({"navy", "black"}),  # two near-blacks look like a mistake
+    frozenset({"brown", "black"}),
+    frozenset({"brown", "grey"}),
+}
+
+# How dressy each piece is: 0 sporty, 1 casual, 2 smart. A range when it works both ways.
+FORMALITY: dict[str, tuple[int, int]] = {
+    "hoodie": (0, 1),
+    "t-shirt": (0, 1),
+    "sweater": (1, 2),
+    "shirt": (1, 2),
+    "jacket": (1, 2),
+    "joggers": (0, 0),
+    "shorts": (0, 1),
+    "jeans": (1, 1),
+    "chinos": (1, 2),
+    "trousers": (2, 2),
+    "skirt": (1, 2),
+    "sneakers": (0, 1),
+    "boots": (1, 2),
+    "loafers": (2, 2),
 }
 
 WARM = {"sweater", "hoodie", "jacket", "jeans", "trousers", "joggers", "boots"}
 COLD_UNFRIENDLY = {"shorts", "skirt", "loafers"}
 HOT_UNFRIENDLY = {"sweater", "hoodie", "jacket", "boots"}
 
+# Occasions in the app: study, work, walk, date, sport ("everyday" = no occasion picked).
 OCCASION_FIT = {
-    "work": {"shirt", "trousers", "chinos", "loafers", "sweater", "boots"},
-    "study": {"sweater", "hoodie", "t-shirt", "jeans", "chinos", "sneakers", "boots"},
-    "evening": {"shirt", "jacket", "trousers", "jeans", "loafers", "boots"},
+    "study": {"sweater", "hoodie", "t-shirt", "shirt", "jeans", "chinos", "sneakers", "boots"},
+    "work": {"shirt", "sweater", "jacket", "trousers", "chinos", "loafers", "boots"},
+    "walk": {"t-shirt", "hoodie", "sweater", "jeans", "chinos", "shorts", "sneakers", "boots"},
+    "date": {"shirt", "sweater", "jacket", "t-shirt", "jeans", "trousers", "chinos", "skirt", "loafers", "boots"},
     "sport": {"hoodie", "t-shirt", "shorts", "joggers", "sneakers"},
     "everyday": set(),  # anything goes
 }
@@ -42,11 +81,21 @@ class Piece:
     category: str
     color_name: str
 
+    @property
+    def tone(self) -> str:
+        """Blue denim works like a neutral: it goes with almost anything."""
+        if self.category == "jeans" and self.color_name in {"blue", "light blue"}:
+            return "denim"
+        return self.color_name
+
 
 def color_score(a: str, b: str) -> tuple[float, str]:
+    if "denim" in (a, b):
+        other = b if a == "denim" else a
+        return (0.95, "denim goes with everything") if other != "denim" else (0.4, "double denim is risky")
     if a == b:
         if a in NEUTRALS:
-            return 0.6, f"all-{a} looks sharp but a bit flat"
+            return 0.8, f"all-{a} is clean and simple"
         return 0.2, f"{a} on {a} is too much of one color"
     pair = frozenset({a, b})
     if pair in CLASHES:
@@ -54,12 +103,26 @@ def color_score(a: str, b: str) -> tuple[float, str]:
     if pair in GOOD_PAIRS:
         return 1.0, f"{a} and {b} are a classic pair"
     if a in NEUTRALS and b in NEUTRALS:
-        return 0.9, f"{a} and {b} are calm neutrals"
+        # Light over dark (or the other way) reads better than two mid tones.
+        contrast = (a in LIGHT and b in DARK) or (a in DARK and b in LIGHT)
+        return (0.95, f"{a} and {b} give a clean contrast") if contrast else (0.85, f"{a} and {b} are calm neutrals")
     if a in NEUTRALS or b in NEUTRALS:
         return 0.8, "a neutral keeps the color in balance"
     if a in EARTH and b in EARTH:
         return 0.75, "earthy tones work together"
-    return 0.4, "bold mix, use with care"
+    return 0.35, "bold mix, use with care"
+
+
+def style_score(a: str, b: str) -> tuple[float, str | None]:
+    """1.0 if the two pieces can share a dress level; less the further apart they are."""
+    lo_a, hi_a = FORMALITY.get(a, (0, 2))
+    lo_b, hi_b = FORMALITY.get(b, (0, 2))
+    gap = max(lo_a - hi_b, lo_b - hi_a, 0)
+    if gap == 0:
+        return 1.0, None
+    if gap == 1:
+        return 0.5, f"{a} with {b} mixes styles"
+    return 0.1, f"{a} with {b} don't match in style"
 
 
 def weather_score(category: str, temperature_c: float | None) -> tuple[float, str | None]:
@@ -77,16 +140,40 @@ def weather_score(category: str, temperature_c: float | None) -> tuple[float, st
 
 def occasion_score(category: str, occasion: str) -> float:
     fit = OCCASION_FIT.get(occasion, set())
-    return 1.0 if not fit or category in fit else 0.6
+    return 1.0 if not fit or category in fit else 0.5
 
 
-def score(anchor: Piece, candidate: Piece, temperature_c: float | None, occasion: str) -> tuple[float, str]:
-    """Score a candidate (bottom or shoes) against the anchor top. Returns score 0..1 and a reason."""
-    c, c_reason = color_score(anchor.color_name, candidate.color_name)
+def score(
+    anchor: Piece,
+    candidate: Piece,
+    temperature_c: float | None,
+    occasion: str,
+    bottom: Piece | None = None,
+) -> tuple[float, str]:
+    """Score a candidate (bottom or shoes) against the top. For shoes pass the chosen `bottom` too:
+    shoes are matched to the whole look. Returns score 0..1 and a one-sentence reason."""
+    others = [anchor] + ([bottom] if bottom else [])
+    colors = [color_score(o.tone, candidate.tone) for o in others]
+    styles = [style_score(o.category, candidate.category) for o in others]
+    worst = min(colors, key=lambda x: x[0])
+    if worst[0] < 0.3:
+        c, c_reason = worst  # a clash anywhere spoils the look
+    else:
+        c = sum(x[0] for x in colors) / len(colors)
+        # Explain shoes by the trousers next to them, unless those are denim (fine with any shoe):
+        # then by the top.
+        c_reason = colors[-1][1] if bottom and bottom.tone != "denim" else colors[0][1]
+    s, s_reason = min(styles, key=lambda x: x[0])
     w, w_reason = weather_score(candidate.category, temperature_c)
     o = occasion_score(candidate.category, occasion)
-    total = 0.6 * c + 0.25 * w + 0.15 * o
-    reason = c_reason.capitalize()
-    if w_reason:
+    total = 0.40 * c + 0.35 * s + 0.15 * w + 0.10 * o
+
+    if s_reason and s < c:
+        reason = s_reason
+    else:
+        reason = c_reason
+    if w_reason and w < 0.5:
+        reason = w_reason
+    elif w_reason:
         reason += f"; {w_reason}"
-    return round(total, 3), reason + "."
+    return round(total, 3), reason[0].upper() + reason[1:] + "."

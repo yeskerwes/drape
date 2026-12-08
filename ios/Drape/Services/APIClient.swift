@@ -40,7 +40,7 @@ final class APIClient {
     // MARK: Items
 
     func uploadPhoto(_ image: UIImage, hint: String? = nil) async throws -> Recognition {
-        guard let jpeg = image.jpegData(compressionQuality: 0.8) else { throw URLError(.cannotDecodeContentData) }
+        guard let jpeg = image.uploadReady().jpegData(compressionQuality: 0.85) else { throw URLError(.cannotDecodeContentData) }
         let boundary = "drape-\(UUID().uuidString)"
         var body = Data()
         func field(_ s: String) { body.append(Data(s.utf8)) }
@@ -135,5 +135,19 @@ final class APIClient {
             throw APIError.badStatus(code, String(decoding: data, as: UTF8.self))
         }
         return try decoder.decode(T.self, from: data)
+    }
+}
+
+private extension UIImage {
+    /// Redrawn upright (no EXIF rotation left for the server to miss) and at most 1600 px on the long side:
+    /// enough for recognition, and a fraction of a 12 MP original.
+    func uploadReady(maxSide: CGFloat = 1600) -> UIImage {
+        let scale = min(1, maxSide / max(size.width, size.height))
+        let target = CGSize(width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: target, format: format).image { _ in
+            draw(in: CGRect(origin: .zero, size: target))
+        }
     }
 }

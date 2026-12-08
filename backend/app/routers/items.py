@@ -1,5 +1,8 @@
+import io
 import uuid
 from pathlib import Path
+
+from PIL import Image, ImageOps
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
@@ -26,7 +29,21 @@ async def read_photo(photo: UploadFile) -> bytes:
     data = await photo.read()
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "Photo is larger than 8 MB")
-    return data
+    return upright(data)
+
+
+def upright(data: bytes) -> bytes:
+    """Phones store photos sideways plus an EXIF "rotate me" tag. Apply the turn, so the model,
+    the color reader and the saved file all see the item the right way up."""
+    try:
+        img = Image.open(io.BytesIO(data))
+        if img.getexif().get(0x0112, 1) == 1:
+            return data
+        out = io.BytesIO()
+        ImageOps.exif_transpose(img).convert("RGB").save(out, "JPEG", quality=90)
+        return out.getvalue()
+    except Exception:  # a format Pillow cannot read (e.g. HEIC): keep it as is
+        return data
 
 
 def save_photo(data: bytes, content_type: str | None) -> Path:
