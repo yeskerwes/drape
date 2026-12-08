@@ -29,6 +29,15 @@ struct Look: Codable, Identifiable, Hashable {
     var top: Item
     var bottom: Item
     var shoes: Item
+    /// Why the look works, from the outfit rules on the server.
+    var why: [LookPoint]?
+}
+
+/// One point about a look: what it's about (color, style, occasion), the sentence, and whether it's a strength.
+struct LookPoint: Codable, Hashable {
+    let kind: String
+    let text: String
+    let good: Bool
 }
 
 struct LookInput: Codable {
@@ -71,4 +80,13 @@ enum Catalog {
         ("white", "#F3F3F0"), ("beige", "#C9AE84"), ("light blue", "#BFD6EE"),
     ]
     static let occasions = ["study", "work", "walk", "date", "sport"]
+
+    /// Which pieces suit which occasion: the same table as the backend's OCCASION_FIT (outfit/rules.py).
+    static let occasionFit: [String: Set<String>] = [
+        "study": ["sweater", "hoodie", "t-shirt", "shirt", "jeans", "chinos", "sneakers", "boots"],
+        "work": ["shirt", "sweater", "jacket", "trousers", "chinos", "loafers", "boots"],
+        "walk": ["t-shirt", "hoodie", "sweater", "jeans", "chinos", "shorts", "sneakers", "boots"],
+        "date": ["shirt", "sweater", "jacket", "t-shirt", "jeans", "trousers", "chinos", "skirt", "loafers", "boots"],
+        "sport": ["hoodie", "t-shirt", "shorts", "joggers", "sneakers"],
+    ]
 }

@@ -27,7 +27,8 @@ enum LineIcon: CaseIterable {
 }
 
 enum HangerArt {
-    static let hook = "M50 40 V34 Q50 29 55 26 Q60 23 59 17 Q57 9 49 10 Q43 11 42 17"
+    /// Short neck (logo hook v8, variant B): the curl sits close to the e.
+    static let hook = "M50 40 V39 Q50 35 55 32 Q60 29 59 23 Q57 15 49 16 Q43 17 42 23"
 }
 
 /// Strokes design-unit paths, scaled to fit the frame width.

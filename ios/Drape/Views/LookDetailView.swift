@@ -24,6 +24,11 @@ struct LookDetailView: View {
                         row(look.shoes, "Shoes")
                     }
                     .padding(.horizontal, 20).padding(.top, 16)
+
+                    if let why = look.why, !why.isEmpty {
+                        WhyItWorks(points: why)
+                            .padding(.horizontal, 20).padding(.top, 16)
+                    }
                 }
                 .padding(.bottom, 16)
             }
@@ -69,6 +74,46 @@ struct LookDetailView: View {
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
         .shadow(color: Theme.accent.opacity(0.08), radius: 9, y: 8)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// "Why it works": the color, style and occasion points behind the look, each with a plain icon.
+/// Weak spots are shown too, marked in orange, so the note stays honest.
+struct WhyItWorks: View {
+    let points: [LookPoint]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Why it works").font(.system(size: 17, weight: .heavy)).foregroundStyle(Theme.ink)
+            ForEach(points, id: \.self) { p in
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: icon(p.kind))
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(p.good ? Color(hex: "#2F7D4B") : Color(hex: "#B86A1E"))
+                        .frame(width: 30, height: 30)
+                        .background((p.good ? Color(hex: "#E3F6E8") : Color(hex: "#FCEBD9")), in: Circle())
+                    Text(p.text)
+                        .font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 5)
+                    Spacer(minLength: 0)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("\(p.good ? "" : "Weak spot: ")\(p.text)")
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
+        .shadow(color: Theme.accent.opacity(0.08), radius: 9, y: 8)
+    }
+
+    private func icon(_ kind: String) -> String {
+        switch kind {
+        case "color": "paintpalette"
+        case "style": "tshirt"
+        default: "calendar"
+        }
     }
 }
 

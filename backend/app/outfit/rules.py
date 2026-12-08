@@ -177,3 +177,48 @@ def score(
     elif w_reason:
         reason += f"; {w_reason}"
     return round(total, 3), reason[0].upper() + reason[1:] + "."
+
+
+LEVELS = {0: "sporty", 1: "casual", 2: "smart"}
+PLURAL = {"jeans", "trousers", "chinos", "joggers", "shorts", "sneakers", "boots", "loafers"}
+
+
+def explain(top: Piece, bottom: Piece, shoes: Piece, occasion: str) -> list[tuple[str, str, bool]]:
+    """Why a saved look works, as short points: (kind, sentence, good). kind is color, style or occasion;
+    good is False when the point is a weak spot of the look.
+    Built from the same rules that pick the pieces, so it never says more than they know."""
+    points: list[tuple[str, str, bool]] = []
+
+    def sentence(text: str) -> str:
+        return text[0].upper() + text[1:] + "."
+
+    # Color: the top with the bottom, then the shoes with the trousers (or the top, next to denim).
+    c, reason = color_score(top.tone, bottom.tone)
+    points.append(("color", sentence(reason), c >= 0.5))
+    shoe_partner = top if bottom.tone == "denim" else bottom
+    c2, reason2 = color_score(shoe_partner.tone, shoes.tone)
+    if reason2 != reason:
+        points.append(("color", sentence(f"{shoes.category} in {shoes.color_name}: {reason2}"), c2 >= 0.5))
+
+    # Style: do all three share a dress level?
+    ranges = [FORMALITY.get(p.category, (0, 2)) for p in (top, bottom, shoes)]
+    lo, hi = max(r[0] for r in ranges), min(r[1] for r in ranges)
+    if lo <= hi:
+        level = 1 if lo <= 1 <= hi else lo
+        points.append(("style", f"All three pieces are {LEVELS[level]}, so the look hangs together.", True))
+    else:
+        pairs = [(top, bottom), (top, shoes), (bottom, shoes)]
+        worst = min(pairs, key=lambda p: style_score(p[0].category, p[1].category)[0])
+        _, why = style_score(worst[0].category, worst[1].category)
+        points.append(("style", sentence(why or "a mix of styles"), False))
+
+    # Occasion: does every piece suit the day it was saved for?
+    fit = OCCASION_FIT.get(occasion, set())
+    if fit:
+        off = [p.category for p in (top, bottom, shoes) if p.category not in fit]
+        if not off:
+            points.append(("occasion", f"Every piece suits a {occasion} day.", True))
+        else:
+            plural = len(off) > 1 or off[0] in PLURAL
+            points.append(("occasion", sentence(f"{' and '.join(off)} {'are' if plural else 'is'} less usual for {occasion}"), False))
+    return points

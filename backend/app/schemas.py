@@ -1,7 +1,9 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
+
+from .outfit.rules import Piece, explain
 
 Slot = Literal["top", "bottom", "shoes"]
 
@@ -49,6 +51,14 @@ class LookOut(BaseModel):
     bottom: ItemOut
     shoes: ItemOut
     created_at: datetime
+
+    @computed_field
+    @property
+    def why(self) -> list[dict[str, str | bool]]:
+        """Why the look works: a few short points from the outfit rules."""
+        piece = lambda i: Piece(i.category, i.color_name)
+        return [{"kind": k, "text": t, "good": g} for k, t, g in
+                explain(piece(self.top), piece(self.bottom), piece(self.shoes), self.occasion.lower())]
 
 
 class Suggestion(BaseModel):

@@ -62,3 +62,17 @@ def test_blue_jeans_count_as_neutral():
 def test_all_black_is_fine():
     s, _ = color_score("black", "black")
     assert s >= 0.8
+
+
+def test_explain_names_color_style_and_occasion():
+    from app.outfit.rules import explain
+    points = explain(Piece("sweater", "grey"), Piece("jeans", "blue"), Piece("sneakers", "white"), "study")
+    kinds = [k for k, _, _ in points]
+    assert "color" in kinds and "style" in kinds and "occasion" in kinds
+    assert all(good for _, _, good in points)
+
+
+def test_explain_flags_a_clash():
+    from app.outfit.rules import explain
+    points = explain(Piece("t-shirt", "black"), Piece("trousers", "navy"), Piece("loafers", "black"), "date")
+    assert any(k == "color" and not good for k, _, good in points)

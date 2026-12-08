@@ -134,6 +134,7 @@ struct CaptureFlow: View {
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.always)
+        .statusBarFade()
         }
         .background(Theme.appBackground.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
@@ -305,6 +306,7 @@ struct RecognizedView: View {
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.always)
+            .statusBarFade()
         }
         .safeAreaInset(edge: .bottom) {
             HStack(spacing: 10) {

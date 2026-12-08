@@ -8,7 +8,14 @@ struct WardrobeView: View {
     @State private var slot: Slot? = nil       // nil = all slots
     @State private var searching = false
     @State private var query = ""
-    @State private var deleting: Item?
+    @FocusState private var searchFocused: Bool
+    /// Items to delete once the user confirms (a drop on the trash of an item used in looks).
+    @State private var deleting: [Item] = []
+    /// The item being held and dragged toward the trash, and where the finger is (global points).
+    @State private var dragged: Item?
+    @State private var dragPoint: CGPoint = .zero
+    @State private var overTrash = false
+    @EnvironmentObject private var tabBar: TabBarState
 
     enum Section { case items, looks }
 
@@ -24,32 +31,63 @@ struct WardrobeView: View {
             .filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
     }
 
-    private var deleteTitle: String { "Delete \(deleting?.title ?? "item")?" }
+    private var deleteTitle: String {
+        deleting.count == 1 ? "Delete \(deleting[0].title)?" : "Delete \(deleting.count) items?"
+    }
+
+    private var deleteMessage: String {
+        let n = Set(deleting.flatMap { store.looks(using: $0).map(\.id) }).count
+        return n == 0 ? "This can't be undone." : "\(n) look\(n == 1 ? "" : "s") with \(deleting.count == 1 ? "it" : "them") will be deleted too. This can't be undone."
+    }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                header
-                tabs
-                folders
-                if section == .items { slotChips }
-                content
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(spacing: 0) { header }.id("top")
+                    tabs
+                    folders
+                    if section == .items { slotChips }
+                    content
+                }
+                .padding(.bottom, 20)
             }
-            .padding(.bottom, 20)
+            .scrollBounceBehavior(.always)
+            // Opening search from further down: jump back up to the field and bring up the keyboard.
+            .onChange(of: searching) { _, on in
+                guard on else { searchFocused = false; return }
+                withAnimation { proxy.scrollTo("top", anchor: .top) }
+                searchFocused = true
+            }
         }
-        .scrollBounceBehavior(.always)
         .background(Theme.appBackground.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
-        .navigationDestination(for: Look.self) { LookDetailView(look: $0) }
-        .sensoryFeedback(.impact(weight: .medium), trigger: deleting) { _, new in new != nil }
-        .confirmationDialog(deleteTitle, isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-                            titleVisibility: .visible, presenting: deleting) { item in
-            Button("Delete", role: .destructive) {
-                Task { await store.delete(item) }
+        // Native large title: big at the top, shrinks into the bar as you scroll.
+        .navigationTitle("Wardrobe")
+        .toolbarTitleDisplayMode(.inlineLarge)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    withAnimation { searching.toggle(); if !searching { query = "" } }
+                } label: {
+                    Image(systemName: searching ? "xmark" : "magnifyingglass")
+                        .font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                }
+                .accessibilityLabel(searching ? "Close search" : "Search")
             }
-        } message: { item in
-            let n = store.looks(using: item).count
-            Text(n == 0 ? "This can't be undone." : "\(n) look\(n == 1 ? "" : "s") with it will be deleted too. This can't be undone.")
+        }
+        .navigationDestination(for: Look.self) { LookDetailView(look: $0) }
+        .overlay { dragLayer }
+        .sensoryFeedback(.impact(weight: .medium), trigger: dragged?.id) { _, new in new != nil }
+        .sensoryFeedback(.selection, trigger: overTrash)
+        .confirmationDialog(deleteTitle, isPresented: Binding(get: { !deleting.isEmpty }, set: { if !$0 { deleting = [] } }),
+                            titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                let doomed = deleting
+                deleting = []
+                Task { for item in doomed { await store.delete(item) } }
+            }
+        } message: {
+            Text(deleteMessage)
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: occasion)
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: slot)
@@ -58,30 +96,19 @@ struct WardrobeView: View {
 
     // MARK: Header and tabs
 
-    private var header: some View {
-        HStack {
-            if searching {
-                TextField("Search", text: $query)
-                    .font(.system(size: 17, weight: .semibold))
-                    .padding(.horizontal, 16).frame(height: 44)
-                    .background(Theme.card, in: Capsule())
-                    .submitLabel(.search)
-            } else {
-                Text("Wardrobe").font(.system(size: 30, weight: .heavy)).foregroundStyle(Theme.ink)
-            }
-            Spacer()
-            Button {
-                withAnimation { searching.toggle(); if !searching { query = "" } }
-            } label: {
-                Image(systemName: searching ? "xmark" : "magnifyingglass")
-                    .font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
-                    .frame(width: 44, height: 44)
-                    .background(Theme.card, in: Circle())
-                    .shadow(color: Theme.accent.opacity(0.12), radius: 8, y: 6)
-            }
-            .accessibilityLabel(searching ? "Close search" : "Search")
+    /// The search field, shown under the title while searching.
+    @ViewBuilder private var header: some View {
+        Color.clear.frame(height: 0)
+        if searching {
+            TextField("Search", text: $query)
+                .font(.system(size: 17, weight: .semibold))
+                .padding(.horizontal, 16).frame(height: 44)
+                .background(Theme.card, in: Capsule())
+                .submitLabel(.search)
+                .focused($searchFocused)
+                .padding(.horizontal, 20).padding(.bottom, 6)
+                .transition(.move(edge: .top).combined(with: .opacity))
         }
-        .padding(.leading, 24).padding(.trailing, 20).padding(.top, 6)
     }
 
     private var tabs: some View {
@@ -89,7 +116,7 @@ struct WardrobeView: View {
             tab("Items", .items)
             tab("Looks", .looks)
         }
-        .padding(.horizontal, 24).padding(.top, 10)
+        .padding(.horizontal, 20).padding(.top, 4)
     }
 
     private func tab(_ title: String, _ value: Section) -> some View {
@@ -168,13 +195,7 @@ struct WardrobeView: View {
             } else {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 6) {
                     ForEach(items) { item in
-                        ItemSticker(item: item).frame(height: 116)
-                            .contentShape(Rectangle())
-                            // Hold an item to delete it (starter items can't be deleted).
-                            .onLongPressGesture(minimumDuration: 0.4) {
-                                if !item.isBasic { deleting = item }
-                            }
-                            .accessibilityAction(named: "Delete") { if !item.isBasic { deleting = item } }
+                        itemCell(item)
                     }
                 }
                 .padding(.horizontal, 16).padding(.top, 14)
@@ -192,14 +213,86 @@ struct WardrobeView: View {
                                 .frame(maxWidth: .infinity)
                                 .background(.white.opacity(0.78), in: RoundedRectangle(cornerRadius: 28))
                                 .overlay(RoundedRectangle(cornerRadius: 28).stroke(.white.opacity(0.9)))
+                                .overlay(alignment: .topLeading) { OccasionTag(occasion: look.occasion, size: 12).padding(14) }
                                 .shadow(color: Theme.accent.opacity(0.10), radius: 12, y: 10)
                         }
                         .buttonStyle(PressScaleStyle())
-                        .accessibilityLabel(look.name)
+                        .accessibilityLabel("\(look.name), \(look.occasion)")
                     }
                 }
                 .padding(.horizontal, 20).padding(.top, 14)
             }
+        }
+    }
+
+    // MARK: Hold-to-trash
+
+    @ViewBuilder private func itemCell(_ item: Item) -> some View {
+        let cell = ItemSticker(item: item).frame(height: 116)
+            .frame(maxWidth: .infinity)
+            .opacity(dragged?.id == item.id ? 0.25 : 1)
+            .contentShape(Rectangle())
+            .accessibilityAction(named: "Delete") { if !item.isBasic { deleting = [item] } }
+
+        if item.isBasic {
+            cell // starter items can't be deleted
+        } else {
+            // Hold, then drag onto the trash that appears at the bottom.
+            cell.gesture(LongPressGesture(minimumDuration: 0.35)
+                .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
+                .onChanged { value in
+                    guard case .second(true, let drag) = value else { return }
+                    if dragged == nil {
+                        withAnimation(.spring(response: 0.3)) { dragged = item; tabBar.hidden = true }
+                    }
+                    if let drag { dragPoint = drag.location }
+                }
+                .onEnded { _ in
+                    let drop = overTrash ? dragged : nil
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                        dragged = nil; overTrash = false; tabBar.hidden = false
+                    }
+                    if let drop {
+                        if store.looks(using: drop).isEmpty { Task { await store.delete(drop) } } else { deleting = [drop] }
+                    }
+                })
+        }
+    }
+
+    /// While an item is held: the item follows the finger, and a trash can waits at the bottom center.
+    /// It turns red and grows when the item is over it.
+    @ViewBuilder private var dragLayer: some View {
+        if let item = dragged {
+            GeometryReader { geo in
+                let frame = geo.frame(in: .global)
+                let trash = CGPoint(x: frame.midX, y: frame.maxY - 70)
+                ZStack {
+                    Image(systemName: "trash")
+                        .font(.system(size: 24, weight: .semibold))
+                        .foregroundStyle(overTrash ? .white : Theme.ink)
+                        .frame(width: 64, height: 64)
+                        .background(overTrash ? Color(hex: "#E5483B") : Theme.card, in: Circle())
+                        .shadow(color: (overTrash ? Color(hex: "#E5483B") : .black).opacity(0.3), radius: overTrash ? 16 : 10, y: 6)
+                        .scaleEffect(overTrash ? 1.25 : 1)
+                        .position(x: trash.x - frame.minX, y: trash.y - frame.minY)
+                        .transition(.scale.combined(with: .opacity))
+                        .accessibilityHidden(true)
+
+                    ItemSticker(item: item)
+                        .frame(width: 116, height: 116)
+                        .scaleEffect(overTrash ? 0.55 : 1.12)
+                        .opacity(overTrash ? 0.75 : 1)
+                        .shadow(color: .black.opacity(0.25), radius: 14, y: 10)
+                        .position(x: dragPoint.x - frame.minX, y: dragPoint.y - frame.minY)
+                        .allowsHitTesting(false)
+                }
+                .onChange(of: dragPoint) { _, p in
+                    let over = hypot(p.x - trash.x, p.y - trash.y) < 60
+                    if over != overTrash { withAnimation(.spring(response: 0.25)) { overTrash = over } }
+                }
+            }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
         }
     }
 

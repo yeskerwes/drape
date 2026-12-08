@@ -14,14 +14,9 @@ struct TodayView: View {
     var body: some View {
         ScrollView {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)))
-                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.graphite)
-                Text("Your look today")
-                    .font(.system(size: 34, weight: .heavy)).kerning(-0.6).foregroundStyle(Theme.ink)
-            }
-            .padding(.horizontal, 26)
-            .padding(.top, 6)
+            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)))
+                .font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.graphite)
+                .padding(.horizontal, 16)
 
             if let look { lookCard(look) } else { empty }
         }
@@ -29,7 +24,9 @@ struct TodayView: View {
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.always)
         .background(Theme.appBackground.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
+        // Native large title: big at the top, shrinks into the bar as you scroll.
+        .navigationTitle("Your look today")
+        .toolbarTitleDisplayMode(.inlineLarge)
         .navigationDestination(for: Look.self) { LookDetailView(look: $0) }
         .onAppear {
             guard !picked, store.looks.count > 1 else { return }

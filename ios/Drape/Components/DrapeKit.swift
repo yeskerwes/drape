@@ -260,3 +260,37 @@ extension Item {
              colorName: colorName, colorHex: hex, source: "basic", imagePath: nil)
     }
 }
+
+// MARK: - Status bar fade
+
+/// A strip of the page background behind the status bar, fading out just below it,
+/// so content scrolled up doesn't run into the clock and battery.
+struct StatusBarFade: ViewModifier {
+    /// Height of the status bar area, from the key window.
+    private var top: CGFloat {
+        let scene = UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene
+        return scene?.windows.first { $0.isKeyWindow }?.safeAreaInsets.top ?? scene?.windows.first?.safeAreaInsets.top ?? 54
+    }
+
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .top) {
+            GeometryReader { geo in
+                // How far the top of this view sits below the screen top (0 if it already reaches it).
+                let fromTop = geo.frame(in: .global).minY
+                LinearGradient(stops: [.init(color: Color(hex: "#E8E8E6"), location: 0),
+                                       .init(color: Color(hex: "#E8E8E6"), location: 0.75),
+                                       .init(color: Color(hex: "#E8E8E6").opacity(0), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(width: geo.size.width, height: top + 16)
+                    .offset(y: -fromTop)
+                    .opacity(fromTop < top + 1 ? 1 : 0) // only on screens that reach up to the status bar
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+}
+
+extension View {
+    func statusBarFade() -> some View { modifier(StatusBarFade()) }
+}

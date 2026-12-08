@@ -36,14 +36,17 @@ final class WardrobeStore: ObservableObject {
 
     /// What the wardrobe shows as "your" items: photos you took plus anything used in a saved look.
     /// Drawn basics are not shown on their own; basics with a real photo (the ready set) are.
+    /// An occasion folder holds the items that suit it (Catalog.occasionFit) plus anything worn in a look for it.
     func wardrobeItems(occasion: String? = nil) -> [Item] {
-        let picked = looks.filter { occasion == nil || $0.occasion.lowercased() == occasion }
-        var seen = Set<Int>(), out: [Item] = []
-        let own = occasion == nil ? items.filter { !$0.isBasic || StickerStore.shared.image(for: $0) != nil } : []
-        for item in own + picked.flatMap({ [$0.top, $0.bottom, $0.shoes] }) where seen.insert(item.id).inserted {
-            out.append(item)
+        let own = items.filter { !$0.isBasic || StickerStore.shared.image(for: $0) != nil }
+        var seen = Set<Int>(), all: [Item] = []
+        for item in own + looks.flatMap({ [$0.top, $0.bottom, $0.shoes] }) where seen.insert(item.id).inserted {
+            all.append(item)
         }
-        return out
+        guard let occasion else { return all }
+        let fit = Catalog.occasionFit[occasion] ?? []
+        let worn = Set(looks.filter { $0.occasion.lowercased() == occasion }.flatMap { [$0.top.id, $0.bottom.id, $0.shoes.id] })
+        return all.filter { fit.contains($0.category.lowercased()) || worn.contains($0.id) }
     }
 
     /// Looks that would go away with this item (the backend deletes them with it).

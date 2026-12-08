@@ -54,6 +54,7 @@ struct BuilderView: View {
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.always)
+            .statusBarFade()
         }
         .safeAreaInset(edge: .bottom) {
             Button {
@@ -151,6 +152,7 @@ struct SaveLookView: View {
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.always)
+            .statusBarFade()
             .scrollDismissesKeyboard(.interactively)
         }
         .safeAreaInset(edge: .bottom) {
