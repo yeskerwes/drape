@@ -14,6 +14,8 @@ struct CaptureFlow: View {
     /// The item uploaded for this snap; deleted again unless a look is saved with it.
     @State private var pending: Item?
     @StateObject private var liveCamera = LiveCamera()
+    /// "Before you shoot" tip over the camera; shown every time the camera opens.
+    @State private var showTip = true
 
     enum Route: Hashable {
         case item(Item, confidence: Double)
@@ -39,6 +41,13 @@ struct CaptureFlow: View {
                         SaveLookView(top: top, bottom: bottom, shoes: shoes) { close(saved: true) }
                     }
                 }
+        }
+        .sheet(isPresented: $showTip) {
+            PhotoTipSheet { showTip = false }
+                .presentationDetents([.height(530)])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(34)
+                .presentationBackground(Color(hex: "#E6E6E4"))
         }
         // Back to the camera (Retake, Change top, swipe back): the snapped item was not used.
         .onChange(of: path) { _, new in if new.isEmpty { discardPending() } }
