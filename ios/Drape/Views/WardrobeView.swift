@@ -9,8 +9,6 @@ struct WardrobeView: View {
     @State private var searching = false
     @State private var query = ""
     @FocusState private var searchFocused: Bool
-    /// Items to delete once the user confirms (a drop on the trash of an item used in looks).
-    @State private var deleting: [Item] = []
     /// The item being held and dragged toward the trash, and where the finger is (global points).
     @State private var dragged: Item?
     @State private var dragPoint: CGPoint = .zero
@@ -29,15 +27,6 @@ struct WardrobeView: View {
         store.looks
             .filter { occasion == nil || $0.occasion.lowercased() == occasion }
             .filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
-    }
-
-    private var deleteTitle: String {
-        deleting.count == 1 ? "Delete \(deleting[0].title)?" : "Delete \(deleting.count) items?"
-    }
-
-    private var deleteMessage: String {
-        let n = Set(deleting.flatMap { store.looks(using: $0).map(\.id) }).count
-        return n == 0 ? "This can't be undone." : "\(n) look\(n == 1 ? "" : "s") with \(deleting.count == 1 ? "it" : "them") will be deleted too. This can't be undone."
     }
 
     var body: some View {
@@ -79,16 +68,6 @@ struct WardrobeView: View {
         .overlay { dragLayer }
         .sensoryFeedback(.impact(weight: .medium), trigger: dragged?.id) { _, new in new != nil }
         .sensoryFeedback(.selection, trigger: overTrash)
-        .confirmationDialog(deleteTitle, isPresented: Binding(get: { !deleting.isEmpty }, set: { if !$0 { deleting = [] } }),
-                            titleVisibility: .visible) {
-            Button("Delete", role: .destructive) {
-                let doomed = deleting
-                deleting = []
-                Task { for item in doomed { await store.delete(item) } }
-            }
-        } message: {
-            Text(deleteMessage)
-        }
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: occasion)
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: slot)
         .animation(.easeOut(duration: 0.2), value: section)
@@ -232,7 +211,7 @@ struct WardrobeView: View {
             .frame(maxWidth: .infinity)
             .opacity(dragged?.id == item.id ? 0.25 : 1)
             .contentShape(Rectangle())
-            .accessibilityAction(named: "Delete") { if !item.isBasic { deleting = [item] } }
+            .accessibilityAction(named: "Delete") { if !item.isBasic { Task { await store.delete(item) } } }
 
         if item.isBasic {
             cell // starter items can't be deleted
@@ -241,20 +220,20 @@ struct WardrobeView: View {
             cell.gesture(LongPressGesture(minimumDuration: 0.35)
                 .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
                 .onChanged { value in
-                    guard case .second(true, let drag) = value else { return }
+                    // Wait for the first finger position: showing the sticker before it would flash it at (0, 0).
+                    guard case .second(true, let drag?) = value else { return }
+                    dragPoint = drag.location
                     if dragged == nil {
                         withAnimation(.spring(response: 0.3)) { dragged = item; tabBar.hidden = true }
                     }
-                    if let drag { dragPoint = drag.location }
                 }
                 .onEnded { _ in
                     let drop = overTrash ? dragged : nil
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
                         dragged = nil; overTrash = false; tabBar.hidden = false
                     }
-                    if let drop {
-                        if store.looks(using: drop).isEmpty { Task { await store.delete(drop) } } else { deleting = [drop] }
-                    }
+                    // No confirmation: dropping on the trash is the decision (looks built on it go too).
+                    if let drop { Task { await store.delete(drop) } }
                 })
         }
     }
