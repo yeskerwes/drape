@@ -307,7 +307,11 @@ struct ProfileToggle: View {
             // An HStack, not a Label: in the toolbar a Label shows its icon only.
             HStack(spacing: 5) {
                 Image(systemName: store.profile.icon).contentTransition(.symbolEffect(.replace))
-                Text(store.profile.title)
+                // Always as wide as "Women", so the bar (and the title next to it) doesn't shift for "Men".
+                ZStack(alignment: .leading) {
+                    Text(Profile.women.title).hidden()
+                    Text(store.profile.title)
+                }
             }
             .font(.system(size: 14, weight: .bold))
             .foregroundStyle(Theme.ink)
