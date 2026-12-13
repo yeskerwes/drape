@@ -70,11 +70,3 @@ asks once for Local Network access: allow it.
 | GET/POST | `/looks` | Saved looks |
 | PUT | `/looks/{id}` | Save from the Edit screen |
 
-## MVP status
-
-- [x] API skeleton, color rules, weather, starter set
-- [x] iOS screens: onboarding, Today, camera/gallery, recognized item, builder, wardrobe, look + edit
-- [ ] Trained classifier (recognition is stubbed: category comes from the app's hint)
-- [ ] Background removal for item photos (Vision `VNGenerateForegroundInstanceMaskRequest`)
-- [ ] Mannequin PNG layers from Blender (currently drawn with shapes)
-- [ ] CoreLocation (city is fixed for now)
