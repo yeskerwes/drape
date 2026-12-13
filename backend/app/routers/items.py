@@ -70,6 +70,18 @@ async def upload_item(
     """Photo in -> category + color out, saved to the wardrobe."""
     data = await read_photo(photo)
     result = recognizer.recognize(data, hint=hint)
+    if result.unsure(settings.min_confidence):
+        # Nothing is saved: the app shows the message and asks for another photo.
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "not_recognized",
+                "message": "We couldn't recognize clothing in this photo. "
+                "Try a sweater, hoodie, shirt or T-shirt, laid flat on a plain background.",
+                "confidence": result.confidence,
+                "min_confidence": settings.min_confidence,
+            },
+        )
     path = save_photo(data, photo.content_type)
 
     item = Item(

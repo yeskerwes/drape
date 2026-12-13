@@ -50,6 +50,13 @@ class Recognition:
     confidence: float
     color_name: str
     color_hex: str
+    # True when the model looked at the photo. False when the category came from the hint
+    # (no model, or a bottom/shoes hint the model does not know): then confidence is 0.
+    checked: bool = False
+
+    def unsure(self, min_confidence: float) -> bool:
+        """The model looked and scored under min_confidence: the photo is probably not a top."""
+        return self.checked and self.confidence < min_confidence
 
 
 class Recognizer:
@@ -112,4 +119,5 @@ class Recognizer:
             confidence=confidence,
             color_name=color_name,
             color_hex=color_hex,
+            checked=confidence > 0,
         )

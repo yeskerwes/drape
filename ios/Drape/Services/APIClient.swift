@@ -3,11 +3,20 @@ import UIKit
 
 enum APIError: LocalizedError {
     case badStatus(Int, String)
+    /// The model scored the photo under the server's confidence bar: probably not a top.
+    case notRecognized(String)
     var errorDescription: String? {
         switch self {
         case let .badStatus(code, body): return "Server error \(code): \(body)"
+        case let .notRecognized(message): return message
         }
     }
+}
+
+/// `{"detail": {"code": "not_recognized", "message": "..."}}`, sent by POST /items for an unrecognized photo.
+private struct ErrorBody: Decodable {
+    struct Detail: Decodable { let code: String?; let message: String? }
+    let detail: Detail
 }
 
 /// Talks to the FastAPI backend on the Mac. The simulator reaches it at localhost;
@@ -133,6 +142,10 @@ final class APIClient {
         let (data, response) = try await session.data(for: req)
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code) else {
+            if code == 422, let body = try? decoder.decode(ErrorBody.self, from: data),
+               body.detail.code == "not_recognized" {
+                throw APIError.notRecognized(body.detail.message ?? "We couldn't recognize clothing in this photo.")
+            }
             throw APIError.badStatus(code, String(decoding: data, as: UTF8.self))
         }
         return try decoder.decode(T.self, from: data)

@@ -16,6 +16,8 @@ struct CaptureFlow: View {
     @StateObject private var liveCamera = LiveCamera()
     /// "Before you shoot" tip over the camera; shown every time the camera opens.
     @State private var showTip = true
+    /// Set when the model could not recognize the photo; shows "Couldn't recognize this".
+    @State private var notRecognized: String?
 
     enum Route: Hashable {
         case item(Item, confidence: Double)
@@ -48,6 +50,11 @@ struct CaptureFlow: View {
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(34)
                 .presentationBackground(Color(hex: "#E6E6E4"))
+        }
+        .alert("Couldn't recognize this", isPresented: .constant(notRecognized != nil)) {
+            Button("Try again") { notRecognized = nil }
+        } message: {
+            Text(notRecognized ?? "")
         }
         // Back to the camera (Retake, Change top, swipe back): the snapped item was not used.
         .onChange(of: path) { _, new in if new.isEmpty { discardPending() } }
@@ -203,6 +210,8 @@ struct CaptureFlow: View {
                 pending = result.item
                 lastPhoto = image
                 path.append(.item(result.item, confidence: result.confidence))
+            } catch APIError.notRecognized(let message) {
+                notRecognized = message
             } catch {
                 store.errorMessage = error.localizedDescription
             }
