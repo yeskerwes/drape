@@ -2,14 +2,9 @@ import UIKit
 import Vision
 import CoreImage
 
-/// Cut-out photos of items, saved on the phone by item id.
-/// The background is removed on the device (Vision, iOS 17); the server only keeps the original photo.
-/// Items whose photo is only on the server (the basic set, or items added from another phone)
-/// are downloaded and cut out once, see `fetchMissing`.
 final class StickerStore: ObservableObject {
     static let shared = StickerStore()
 
-    /// Goes up when downloaded stickers arrive, so views showing stickers redraw.
     @MainActor @Published private(set) var version = 0
 
     private let cache = NSCache<NSNumber, UIImage>()
@@ -28,11 +23,7 @@ final class StickerStore: ObservableObject {
         return img
     }
 
-    /// The item's sticker: the cut-out made on this phone, the cut-out of its server photo,
-    /// or for a starter-set item a photo sticker shipped with the app (Assets: "basic-<category>-<color>").
     func image(for item: Item) -> UIImage? {
-        // Own cut-outs exist only for photos taken on this phone. A basic item can get the id of a
-        // deleted photo item (SQLite reuses the top id), so it never looks at those files.
         if !item.isBasic, let own = image(for: item.id) { return own }
         if let remote = remoteImage(for: item) { return remote }
         guard item.isBasic else { return nil }
@@ -40,9 +31,6 @@ final class StickerStore: ObservableObject {
         return UIImage(named: name)
     }
 
-    // MARK: Server photos
-
-    /// One file per item and photo: a replaced photo on the server gets a new name, so it is fetched again.
     private func remoteFile(for item: Item) -> URL? {
         guard let path = item.imagePath, !path.isEmpty else { return nil }
         let photo = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
@@ -61,20 +49,15 @@ final class StickerStore: ObservableObject {
     private let remoteCache = NSCache<NSString, UIImage>()
     @MainActor private var fetching = Set<String>()
 
-    /// Downloads and cuts out the server photos this phone has no sticker for yet, one at a time.
-    /// Items whose photo can't be cut out keep their drawn sticker.
     @MainActor func fetchMissing(_ items: [Item]) async {
-        // A basic item never has a cut-out of its own (see image(for:)), even if an old file shares its id.
         for item in items where item.isBasic || image(for: item.id) == nil {
             guard let url = remoteFile(for: item), remoteImage(for: item) == nil,
                   fetching.insert(url.lastPathComponent).inserted else { continue }
             defer { fetching.remove(url.lastPathComponent) }
             guard let data = try? await APIClient.shared.photo(itemId: item.id),
                   let photo = UIImage(data: data) else { continue }
-            // A PNG whose background is already transparent is a finished sticker: used as it is.
             let cut = photo.hasTransparentCorner ? photo : await Self.cutOut(photo)
             guard let sticker = cut else { continue }
-            // Drop the sticker of a photo that was replaced.
             let old = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
             for file in old where file.lastPathComponent.hasPrefix("remote-\(item.id)-") { try? FileManager.default.removeItem(at: file) }
             try? sticker.pngData()?.write(to: url)
@@ -83,7 +66,6 @@ final class StickerStore: ObservableObject {
         }
     }
 
-    /// Forgets the cut-out of a deleted item, so a later item with the same id does not show it.
     func remove(for id: Int) {
         cache.removeObject(forKey: id as NSNumber)
         try? FileManager.default.removeItem(at: file(id))
@@ -94,15 +76,12 @@ final class StickerStore: ObservableObject {
         try? image.pngData()?.write(to: file(id))
     }
 
-    /// Removes the background and crops to the garment. Returns nil if nothing was found
-    /// (or Vision is not available, e.g. on some simulators) — the app then shows a drawn sticker.
     static func cutOut(_ image: UIImage) async -> UIImage? {
         await Task.detached(priority: .userInitiated) {
             (visionCutOut(image) ?? plainBackgroundCutOut(image)).map(outlined)
         }.value
     }
 
-    /// Vision's subject lift. Needs the Neural Engine, so it returns nothing on the simulator.
     private static func visionCutOut(_ image: UIImage) -> UIImage? {
         guard let cg = image.normalized().cgImage else { return nil }
         let request = VNGenerateForegroundInstanceMaskRequest()
@@ -119,9 +98,6 @@ final class StickerStore: ObservableObject {
         }
     }
 
-    /// Fallback for photos on a plain background (product shots, a top on a bed or a wall):
-    /// flood-fill from the edges over pixels close to the background color, then crop.
-    /// Returns nil when the background is not plain enough.
     static func plainBackgroundCutOut(_ image: UIImage) -> UIImage? {
         guard let cg = image.normalized().downscaled(maxSide: 900).cgImage else { return nil }
         let w = cg.width, h = cg.height
@@ -132,7 +108,6 @@ final class StickerStore: ObservableObject {
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
 
-        // Background color = median of the border pixels.
         var border: [Int] = []
         for x in 0..<w { border.append(x); border.append((h - 1) * w + x) }
         for y in 0..<h { border.append(y * w); border.append(y * w + w - 1) }
@@ -146,7 +121,6 @@ final class StickerStore: ObservableObject {
             return r * r + g * g + b * b
         }
         let tolerance = 32 * 32 * 3
-        // Most of the border must match, otherwise the background is not plain.
         guard border.filter({ dist($0) < tolerance }).count > border.count * 7 / 10 else { return nil }
 
         var isBackground = [Bool](repeating: false, count: w * h)
@@ -161,7 +135,6 @@ final class StickerStore: ObservableObject {
             }
         }
 
-        // Keep only the biggest piece: drops specks, shadows' edges and thin lines at the borders.
         var label = [Int32](repeating: -1, count: w * h)
         var best: Int32 = -1, bestSize = 0, next: Int32 = 0
         for start in 0..<(w * h) where !isBackground[start] && label[start] < 0 {
@@ -193,7 +166,6 @@ final class StickerStore: ObservableObject {
                 }
             }
         }
-        // Nothing left, or almost nothing removed: not a usable cut-out.
         guard kept > w * h / 50, kept < w * h * 95 / 100 else { return nil }
 
         guard let full = ctx.makeImage(),
@@ -204,7 +176,6 @@ final class StickerStore: ObservableObject {
 }
 
 extension StickerStore {
-    /// Adds the sticker edge: a white border with a thin grey rim around the cut-out, like the drawn stickers.
     static func outlined(_ image: UIImage) -> UIImage {
         guard let cg = image.cgImage else { return image }
         let side = CGFloat(max(cg.width, cg.height))
@@ -236,19 +207,16 @@ extension StickerStore {
 }
 
 private extension UIImage {
-    /// True when the top-left pixel is see-through: the photo was already cut out.
     var hasTransparentCorner: Bool {
         guard let cg = cgImage, ![.none, .noneSkipFirst, .noneSkipLast].contains(cg.alphaInfo) else { return false }
         var px = [UInt8](repeating: 0, count: 4)
         guard let ctx = CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
                                   space: CGColorSpaceCreateDeviceRGB(),
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
-        // Draw the image so that its top-left pixel lands on the 1×1 canvas.
         ctx.draw(cg, in: CGRect(x: 0, y: 1 - cg.height, width: cg.width, height: cg.height))
         return px[3] < 10
     }
 
-    /// Camera photos carry an orientation flag; Vision wants upright pixels.
     func normalized() -> UIImage {
         guard imageOrientation != .up else { return self }
         return UIGraphicsImageRenderer(size: size).image { _ in draw(in: CGRect(origin: .zero, size: size)) }

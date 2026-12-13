@@ -1,15 +1,11 @@
 import SwiftUI
 
-/// Floating glass tab bar: a rounded pill above the home indicator.
-/// Home and Wardrobe are icon-only tabs (the active one sits in a light inset pill);
-/// the camera is a glossy black circle in the middle.
 struct PillTabBar: View {
     @Binding var tab: Tab
     var onCamera: () -> Void
     @Namespace private var pill
 
     static let barHeight: CGFloat = 66
-    /// Bottom inset for screen content so nothing hides behind the bar.
     static let contentInset: CGFloat = barHeight + 20
 
     var body: some View {
@@ -52,7 +48,6 @@ struct PillTabBar: View {
         let color = on ? Theme.ink : TabGlyph.idle
         return Button { tab = value } label: {
             ZStack {
-                // The active house is filled, like on the canvas; the hanger stays a line.
                 if on && glyph == .home { TabGlyph(kind: glyph).fill(color) }
                 TabGlyph(kind: glyph).stroke(color, style: TabGlyph.line(size))
             }
@@ -60,7 +55,6 @@ struct PillTabBar: View {
                 .frame(width: 104, height: 52)
                 .background {
                     if on {
-                        // Light inset pill under the active tab; slides between tabs.
                         Capsule()
                             .fill(LinearGradient(colors: [Theme.ink.opacity(0.05), Theme.ink.opacity(0.10)], startPoint: .top, endPoint: .bottom))
                             .overlay(Capsule().strokeBorder(.white.opacity(0.9), lineWidth: 1))
@@ -75,7 +69,6 @@ struct PillTabBar: View {
     }
 }
 
-/// Tab bar icons from the canvas (nav_v04): drawn on a 24 × 24 grid with a 2-unit round line.
 struct TabGlyph: Shape {
     enum Kind { case home, camera, hanger }
     let kind: Kind
@@ -110,7 +103,6 @@ struct TabGlyph: Shape {
             p.closeSubpath()
             p.addEllipse(in: CGRect(x: 12 - 3.2, y: 13.5 - 3.2, width: 6.4, height: 6.4))
         case .hanger:
-            // The hook's head: a circle of radius 2 around (12, 6.46), from its left side over the top to the lower right.
             let c = pt(12, 6.46)
             p.move(to: pt(10, 6.5))
             for i in 1...24 {

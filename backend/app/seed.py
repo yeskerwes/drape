@@ -1,9 +1,3 @@
-"""Basic starter set, for men and for women: so a look can be built from the very first photo.
-
-Every item is for men, for women, or unisex. The app shows one profile at a time (men or women)
-and always includes the unisex pieces, such as sweaters, hoodies, tees and sneakers.
-"""
-
 from sqlalchemy import inspect, select, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
@@ -11,7 +5,6 @@ from sqlalchemy.orm import Session
 from .ml.colors import PALETTE
 from .models import Item, Look
 
-# Who a category is usually for. Used for items added without a gender (photos, old databases).
 CATEGORY_GENDER: dict[str, str] = {
     "sweater": "unisex",
     "hoodie": "unisex",
@@ -35,7 +28,6 @@ CATEGORY_GENDER: dict[str, str] = {
 }
 
 BASIC_ITEMS = [
-    # Unisex
     ("top", "t-shirt", "white", "unisex"),
     ("top", "t-shirt", "black", "unisex"),
     ("top", "sweater", "grey", "unisex"),
@@ -51,7 +43,6 @@ BASIC_ITEMS = [
     ("top", "sweater", "burgundy", "unisex"),
     ("top", "sweater", "olive", "unisex"),
     ("shoes", "sneakers", "beige", "unisex"),
-    # Men
     ("top", "shirt", "light blue", "men"),
     ("bottom", "jeans", "blue", "men"),
     ("bottom", "jeans", "black", "men"),
@@ -73,7 +64,6 @@ BASIC_ITEMS = [
     ("bottom", "shorts", "beige", "men"),
     ("bottom", "shorts", "navy", "men"),
     ("shoes", "loafers", "brown", "men"),
-    # Women
     ("top", "blouse", "white", "women"),
     ("top", "blouse", "pink", "women"),
     ("top", "cardigan", "beige", "women"),
@@ -105,7 +95,6 @@ BASIC_ITEMS = [
     ("shoes", "boots", "brown", "women"),
 ]
 
-# Starter looks for the women's profile, so its home screen is not empty: (name, occasion, top, bottom, shoes).
 WOMEN_LOOKS = [
     ("Office blouse", "work", ("blouse", "white"), ("trousers", "black"), ("heels", "black")),
     ("Soft study day", "study", ("cardigan", "beige"), ("jeans", "light blue"), ("sneakers", "white")),
@@ -114,8 +103,6 @@ WOMEN_LOOKS = [
 
 
 def add_gender_column(engine: Engine) -> None:
-    """Older databases have no gender column: add it and fill it in from the category.
-    Runs before create_all can help, because create_all never changes an existing table."""
     if "items" not in inspect(engine).get_table_names():
         return
     if "gender" in {c["name"] for c in inspect(engine).get_columns("items")}:
@@ -128,7 +115,6 @@ def add_gender_column(engine: Engine) -> None:
 
 
 def seed_basics(db: Session) -> None:
-    # Adds any basic item that is missing, so new basics also reach existing databases.
     have = set(db.execute(
         select(Item.slot, Item.category, Item.color_name, Item.gender).where(Item.source == "basic")).all())
     for slot, category, color, gender in BASIC_ITEMS:
@@ -140,7 +126,6 @@ def seed_basics(db: Session) -> None:
 
 
 def seed_women_looks(db: Session) -> None:
-    """Adds the women's starter looks once (looked up by name)."""
     names = set(db.scalars(select(Look.name)))
     basics = {(i.category, i.color_name, i.gender): i
               for i in db.scalars(select(Item).where(Item.source == "basic"))}

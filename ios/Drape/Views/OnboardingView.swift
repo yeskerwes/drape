@@ -1,10 +1,5 @@
 import SwiftUI
 
-// MARK: - Intro: two still screens on first launch (Onboarding v9, versions B and D)
-// 1. "One photo. A whole outfit." — your photo next to the outfit DRAPE builds from it.
-// 2. "Who are we dressing?" — pick men or women; sets the wardrobe profile.
-// No animation: the screens just switch.
-
 struct IntroView: View {
     var onDone: () -> Void
     @State private var step = 0
@@ -21,7 +16,6 @@ struct IntroView: View {
     }
 }
 
-/// Version B: one photo on the left, the whole outfit on the right.
 private struct IntroOutfitPage: View {
     var onNext: () -> Void
 
@@ -83,7 +77,6 @@ private struct IntroOutfitPage: View {
     }
 }
 
-/// Version D: choose whose clothes the wardrobe shows. Unisex pieces show in both.
 private struct IntroProfilePage: View {
     var onDone: () -> Void
     @EnvironmentObject private var store: WardrobeStore
@@ -163,7 +156,6 @@ private struct IntroProfilePage: View {
     }
 }
 
-/// A cut-out garment from the asset catalog ("ob-…"), fitted into a fixed-height box.
 private func sticker(_ name: String, height: CGFloat) -> some View {
     Image("ob-\(name)").resizable().scaledToFit()
         .frame(maxWidth: 110, maxHeight: height)
@@ -171,9 +163,6 @@ private func sticker(_ name: String, height: CGFloat) -> some View {
         .accessibilityHidden(true)
 }
 
-// MARK: - Shared pieces
-
-/// Full-width gradient pill, 54 pt high — the main button in style C.
 struct WidePillStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

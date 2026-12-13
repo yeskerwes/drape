@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// Black loading screen while the model picks bottoms and shoes.
-/// A clothes icon hops over a soft shadow and turns into the next one each time it lands:
-/// t-shirt → jeans → sneaker (0.7 s per hop).
 struct MatchingView: View {
     private static let hop: Double = 0.7
     private let icons = LineIcon.allCases
@@ -13,10 +10,10 @@ struct MatchingView: View {
             VStack(spacing: 26) {
                 TimelineView(.animation) { tl in
                     let time = tl.date.timeIntervalSinceReferenceDate
-                    let t = (time / Self.hop).truncatingRemainder(dividingBy: 1) // 0…1 within a hop
+                    let t = (time / Self.hop).truncatingRemainder(dividingBy: 1)
                     let icon = icons[Int(time / Self.hop) % icons.count]
-                    let air = sin(t * .pi)                                    // 0 on the ground, 1 at the top
-                    let squash = max(0, 1 - t / 0.12) + max(0, (t - 0.9) / 0.1) // landing squash at both ends
+                    let air = sin(t * .pi)
+                    let squash = max(0, 1 - t / 0.12) + max(0, (t - 0.9) / 0.1)
                     VStack(spacing: 0) {
                         LineArt(icon)
                             .frame(width: 60, height: 60)

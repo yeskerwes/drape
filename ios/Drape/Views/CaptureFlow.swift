@@ -1,9 +1,7 @@
 import PhotosUI
 import SwiftUI
 
-/// Camera / gallery → your item (background removed) → pick bottoms & shoes → save look.
 struct CaptureFlow: View {
-    /// Called when the flow closes; `true` if a look was saved.
     var onDone: (Bool) -> Void
     @EnvironmentObject private var store: WardrobeStore
     @State private var path: [Route] = []
@@ -11,12 +9,9 @@ struct CaptureFlow: View {
     @State private var galleryPick: PhotosPickerItem?
     @State private var working = false
     @State private var lastPhoto: UIImage?
-    /// The item uploaded for this snap; deleted again unless a look is saved with it.
     @State private var pending: Item?
     @StateObject private var liveCamera = LiveCamera()
-    /// "Before you shoot" tip over the camera; shown every time the camera opens.
     @State private var showTip = true
-    /// Set when the model could not recognize the photo; shows "Couldn't recognize this".
     @State private var notRecognized: String?
 
     enum Route: Hashable {
@@ -56,7 +51,6 @@ struct CaptureFlow: View {
         } message: {
             Text(notRecognized ?? "")
         }
-        // Back to the camera (Retake, Change top, swipe back): the snapped item was not used.
         .onChange(of: path) { _, new in if new.isEmpty { discardPending() } }
     }
 
@@ -70,8 +64,6 @@ struct CaptureFlow: View {
         pending = nil
         Task { await store.delete(item) }
     }
-
-    // MARK: Camera screen
 
     private var camera: some View {
         GeometryReader { geo in
@@ -123,7 +115,6 @@ struct CaptureFlow: View {
                 }
                 .accessibilityLabel("Choose from gallery")
                 Spacer()
-                // Live camera: take the photo right here. No camera (simulator, no access): the system picker.
                 Button { liveCamera.state == .running ? liveCamera.capture { process($0) } : (showCamera = true) } label: {
                     Color.clear.frame(width: 70, height: 70).glossy(Circle())
                         .padding(6)
@@ -157,7 +148,6 @@ struct CaptureFlow: View {
         }
     }
 
-    /// The live camera when there is one; otherwise the warm placeholder, plus a note if access was denied.
     @ViewBuilder private var viewfinderBackground: some View {
         let shape = RoundedRectangle(cornerRadius: 36)
         switch liveCamera.state {
@@ -196,7 +186,6 @@ struct CaptureFlow: View {
         .accessibilityLabel(label)
     }
 
-    /// Cut the background out on the phone, send the photo to the API, keep the sticker for this item.
     private func process(_ image: UIImage) {
         working = true
         Task {
@@ -219,9 +208,6 @@ struct CaptureFlow: View {
     }
 }
 
-// MARK: - Your item
-
-/// The cut-out sticker of the photo, with its type and color. Both can be fixed in one tap.
 struct RecognizedView: View {
     @State var item: Item
     let confidence: Double
@@ -354,7 +340,6 @@ struct SectionLabel: View {
     }
 }
 
-/// Wraps chips onto new lines.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8
 
@@ -381,7 +366,6 @@ struct FlowLayout: Layout {
     }
 }
 
-/// Four white camera-frame corners.
 struct FrameCorners: View {
     var body: some View {
         ZStack {

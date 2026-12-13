@@ -1,9 +1,5 @@
 import SwiftUI
 
-// Pieces shared by the builder, the look screen and edit: carousel rows, headers, tags, buttons.
-
-/// One row of the builder / edit screen: the current item big in the middle,
-/// its neighbours peeking in faded at the edges, ← → buttons, and "Name · 2/4" under it.
 struct CarouselRow: View {
     let items: [Item]
     @Binding var index: Int
@@ -34,7 +30,6 @@ struct CarouselRow: View {
                 .opacity(n > 1 ? 1 : 0)
             }
             .frame(height: height)
-            // Simultaneous, so a vertical drag still scrolls the screen; only a mostly sideways drag flips.
             .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { v in
                 guard abs(v.translation.width) > abs(v.translation.height) else { return }
                 if v.translation.width < -40 { step(1) } else if v.translation.width > 40 { step(-1) }
@@ -83,7 +78,6 @@ struct CarouselRow: View {
     }
 }
 
-/// "Best match" / "Good" pill next to a suggested item.
 struct MatchTag: View {
     let text: String
     var body: some View {
@@ -96,7 +90,6 @@ struct MatchTag: View {
     }
 }
 
-/// Small colored pill with the occasion name (Study, Work, Walk, Date, Sport).
 struct OccasionTag: View {
     let occasion: String
     var size: CGFloat = 11
@@ -113,7 +106,6 @@ struct OccasionTag: View {
     }
 }
 
-/// "Cancel   Title   ⤨" header of the builder and edit screens.
 struct EditorHeader: View {
     let title: String
     var onCancel: () -> Void
@@ -141,7 +133,6 @@ struct EditorHeader: View {
     }
 }
 
-/// "‹   Title   [trailing]" header for pushed screens.
 struct BackHeader<Trailing: View>: View {
     let title: String
     @ViewBuilder var trailing: Trailing
@@ -171,7 +162,6 @@ extension BackHeader where Trailing == EmptyView {
     init(title: String) { self.init(title: title) { EmptyView() } }
 }
 
-/// White rounded card the collages sit on.
 struct CollageCard: ViewModifier {
     func body(content: Content) -> some View {
         content
@@ -186,7 +176,6 @@ extension View {
     func collageCard() -> some View { modifier(CollageCard()) }
 }
 
-/// White pill for secondary actions ("Retake", "Another").
 struct SoftPillStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

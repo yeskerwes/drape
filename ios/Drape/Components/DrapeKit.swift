@@ -1,9 +1,5 @@
 import SwiftUI
 
-// Visual building blocks shared by onboarding, welcome and Today:
-// the fitting-room arch, swinging hang tags, falling weather and garment shapes.
-
-/// Fitting-room arch: fully round top, softly rounded bottom corners.
 struct ArchShape: Shape {
     var bottomRadius: CGFloat = 28
 
@@ -23,7 +19,6 @@ struct ArchShape: Shape {
     }
 }
 
-/// Price-tag outline: top corners cut diagonally.
 struct TagShape: Shape {
     var cut: CGFloat = 13
 
@@ -40,7 +35,6 @@ struct TagShape: Shape {
     }
 }
 
-/// A clothing hang tag on a string that gently sways.
 struct HangTag: View {
     var label: String
     var value: String
@@ -90,7 +84,6 @@ struct HangTag: View {
     }
 }
 
-/// Falling snow or rain drawn on a canvas.
 struct Precipitation: View {
     enum Kind { case snow, rain }
     var kind: Kind = .snow
@@ -127,7 +120,6 @@ struct Precipitation: View {
     }
 }
 
-/// DRAPE logo mark: a "D" whose curve falls like folds of fabric (240×260 design units).
 struct DMark: View {
     var body: some View {
         Canvas { ctx, size in
@@ -154,7 +146,6 @@ struct DMark: View {
     }
 }
 
-/// Four-point sparkle.
 struct Sparkle: Shape {
     func path(in r: CGRect) -> Path {
         var p = Path()
@@ -172,7 +163,6 @@ struct Sparkle: Shape {
     }
 }
 
-/// Twinkling sparkle.
 struct Twinkle: View {
     var size: CGFloat = 18
     var color: Color = .white
@@ -190,7 +180,6 @@ struct Twinkle: View {
     }
 }
 
-/// Flat sweater silhouette (100×104 design units).
 struct SweaterShape: Shape {
     func path(in r: CGRect) -> Path {
         let sx = r.width / 100, sy = r.height / 104
@@ -209,7 +198,6 @@ struct SweaterShape: Shape {
     }
 }
 
-/// Soft wave used as the bottom edge of the weather backdrop.
 struct WaveEdge: Shape {
     func path(in r: CGRect) -> Path {
         var p = Path()
@@ -227,7 +215,6 @@ struct WaveEdge: Shape {
     }
 }
 
-/// Full-width pill button with the brand gradient and an arrow.
 struct GradientPillStyle: ButtonStyle {
     var arrow = true
 
@@ -254,19 +241,13 @@ extension Theme {
 }
 
 extension Item {
-    /// Local item for illustrations (onboarding, previews) — never sent to the API.
     static func sample(_ slot: Slot, _ category: String, _ colorName: String, _ hex: String) -> Item {
         Item(id: -abs(hex.hashValue % 100_000), slot: slot, category: category,
              colorName: colorName, colorHex: hex, source: "basic", imagePath: nil)
     }
 }
 
-// MARK: - Status bar fade
-
-/// A strip of the page background behind the status bar, fading out just below it,
-/// so content scrolled up doesn't run into the clock and battery.
 struct StatusBarFade: ViewModifier {
-    /// Height of the status bar area, from the key window.
     private var top: CGFloat {
         let scene = UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene
         return scene?.windows.first { $0.isKeyWindow }?.safeAreaInsets.top ?? scene?.windows.first?.safeAreaInsets.top ?? 54
@@ -275,7 +256,6 @@ struct StatusBarFade: ViewModifier {
     func body(content: Content) -> some View {
         content.overlay(alignment: .top) {
             GeometryReader { geo in
-                // How far the top of this view sits below the screen top (0 if it already reaches it).
                 let fromTop = geo.frame(in: .global).minY
                 LinearGradient(stops: [.init(color: Color(hex: "#E8E8E6"), location: 0),
                                        .init(color: Color(hex: "#E8E8E6"), location: 0.75),
@@ -283,7 +263,7 @@ struct StatusBarFade: ViewModifier {
                                startPoint: .top, endPoint: .bottom)
                     .frame(width: geo.size.width, height: top + 16)
                     .offset(y: -fromTop)
-                    .opacity(fromTop < top + 1 ? 1 : 0) // only on screens that reach up to the status bar
+                    .opacity(fromTop < top + 1 ? 1 : 0)
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -295,8 +275,6 @@ extension View {
     func statusBarFade() -> some View { modifier(StatusBarFade()) }
 }
 
-
-/// Switches the wardrobe between men's and women's clothes. Unisex pieces (sweaters, tees, sneakers) stay in both.
 struct ProfileToggle: View {
     @EnvironmentObject private var store: WardrobeStore
 
@@ -304,10 +282,8 @@ struct ProfileToggle: View {
         Button {
             withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { store.profile = store.profile.other }
         } label: {
-            // An HStack, not a Label: in the toolbar a Label shows its icon only.
             HStack(spacing: 5) {
                 Image(systemName: store.profile.icon).contentTransition(.symbolEffect(.replace))
-                // Always as wide as "Women", so the bar (and the title next to it) doesn't shift for "Men".
                 ZStack(alignment: .leading) {
                     Text(Profile.women.title).hidden()
                     Text(store.profile.title)

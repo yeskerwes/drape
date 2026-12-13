@@ -1,18 +1,3 @@
-"""Fine-tune a top-type classifier (EfficientNet-B0, ImageNet weights) on product photos,
-then check it on the validation split and on our own photos.
-
-Data (built by ml/prepare_data.py, ImageFolder layout):
-    ml/data/train/<category>/*.jpg
-    ml/data/val/<category>/*.jpg
-    ml/data/own/<category>/*.jpg     our own photos, only for the final check
-Categories must match backend/app/ml/recognizer.py CATEGORIES.
-
-Run from the repo root:
-    backend/.venv/bin/python ml/train.py --epochs 8
-Writes ml/checkpoints/drape_classifier.pt (TorchScript), classes.txt and metrics.json.
-The backend loads the .pt when MODEL_PATH points to it.
-"""
-
 import argparse
 import json
 from collections import Counter
@@ -28,7 +13,6 @@ MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
 
 
 class PadToSquare:
-    """Pads with white to a square, so a tall photo keeps its collar and hem (no center crop)."""
 
     def __call__(self, img: Image.Image) -> Image.Image:
         w, h = img.size
@@ -39,8 +23,6 @@ class PadToSquare:
 
 
 class RandomLowRes:
-    """Sometimes shrinks the photo to 60-120 px and back. Studio photos in the data are tiny and
-    everyday ones are sharp; without this the model could tell classes apart by sharpness alone."""
 
     def __init__(self, p: float = 0.5) -> None:
         self.p = p
@@ -67,7 +49,6 @@ def train_tf():
         transforms.RandomResizedCrop(224, scale=(0.75, 1.0), ratio=(0.9, 1.1)),
         transforms.RandomHorizontalFlip(),
         transforms.RandomRotation(8, fill=255),
-        # Real closets: uneven light. Color must stay honest, so only brightness/contrast.
         transforms.ColorJitter(brightness=0.3, contrast=0.3),
         transforms.ToTensor(),
         transforms.Normalize(MEAN, STD),
@@ -77,7 +58,7 @@ def train_tf():
 @torch.no_grad()
 def evaluate(model, dl, device, n_classes):
     model.eval()
-    confusion = [[0] * n_classes for _ in range(n_classes)]  # [true][predicted]
+    confusion = [[0] * n_classes for _ in range(n_classes)]
     for x, y in dl:
         pred = model(x.to(device)).argmax(1).cpu()
         for t, p in zip(y.tolist(), pred.tolist()):
@@ -111,7 +92,6 @@ def main() -> None:
     train_dl = DataLoader(train_ds, batch_size=args.batch, shuffle=True, num_workers=2, persistent_workers=True)
     val_dl = DataLoader(val_ds, batch_size=64, num_workers=2)
 
-    # Sweaters and hoodies are rarer than t-shirts and shirts: weigh their mistakes more.
     counts = Counter(train_ds.targets)
     weights = torch.tensor([len(train_ds) / (len(classes) * counts[i]) for i in range(len(classes))])
 
@@ -143,7 +123,6 @@ def main() -> None:
         history.append({"epoch": epoch + 1, "loss": running / len(train_ds), **{k: m[k] for k in ("accuracy", "balanced_accuracy")}})
         print(f"epoch {epoch + 1}: loss {running / len(train_ds):.3f}  val acc {m['accuracy']:.3f}  "
               f"balanced {m['balanced_accuracy']:.3f}")
-        # Pick by balanced accuracy: plain accuracy would reward guessing the big classes.
         if m["balanced_accuracy"] > best:
             best = m["balanced_accuracy"]
             torch.save(model.state_dict(), out / "best_state.pth")
@@ -154,7 +133,6 @@ def main() -> None:
 
     own_dir = args.data / "own"
     if own_dir.exists():
-        # Our photos may miss a class; map their folders onto the model's class order.
         own_ds = datasets.ImageFolder(own_dir, eval_tf())
         own_ds.samples = [(p, classes.index(own_ds.classes[t])) for p, t in own_ds.samples]
         own_ds.targets = [t for _, t in own_ds.samples]

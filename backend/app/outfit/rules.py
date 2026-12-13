@@ -1,10 +1,3 @@
-"""Outfit engine: style, color, weather and occasion rules, with a short explanation.
-
-For a top, every bottom gets a score 0..1; every pair of shoes is scored against the top and the
-best bottom, so the three pieces work as one look. Weights: style 35%, color 40%, weather 15%,
-occasion 10%. The reason shown in the app is the strongest point (or the main problem).
-"""
-
 from dataclasses import dataclass
 
 NEUTRALS = {"black", "white", "grey", "navy", "beige"}
@@ -12,7 +5,6 @@ EARTH = {"brown", "olive", "beige"}
 LIGHT = {"white", "beige", "light blue", "pink", "yellow"}
 DARK = {"black", "navy", "brown", "burgundy", "olive"}
 
-# Pairs that look good together beyond neutrals.
 GOOD_PAIRS = {
     frozenset({"navy", "beige"}),
     frozenset({"navy", "white"}),
@@ -38,12 +30,11 @@ CLASHES = {
     frozenset({"red", "green"}),
     frozenset({"red", "burgundy"}),
     frozenset({"yellow", "pink"}),
-    frozenset({"navy", "black"}),  # two near-blacks look like a mistake
+    frozenset({"navy", "black"}),
     frozenset({"brown", "black"}),
     frozenset({"brown", "grey"}),
 }
 
-# How dressy each piece is: 0 sporty, 1 casual, 2 smart. A range when it works both ways.
 FORMALITY: dict[str, tuple[int, int]] = {
     "hoodie": (0, 1),
     "t-shirt": (0, 1),
@@ -70,7 +61,6 @@ WARM = {"sweater", "hoodie", "jacket", "cardigan", "jeans", "trousers", "joggers
 COLD_UNFRIENDLY = {"shorts", "skirt", "loafers", "heels", "flats"}
 HOT_UNFRIENDLY = {"sweater", "hoodie", "jacket", "cardigan", "boots"}
 
-# Occasions in the app: study, work, walk, date, sport ("everyday" = no occasion picked).
 OCCASION_FIT = {
     "study": {"sweater", "hoodie", "t-shirt", "shirt", "cardigan", "jeans", "chinos", "skirt", "sneakers", "boots",
               "flats"},
@@ -80,7 +70,7 @@ OCCASION_FIT = {
     "date": {"shirt", "blouse", "sweater", "jacket", "t-shirt", "jeans", "trousers", "chinos", "skirt", "loafers",
              "boots", "heels", "flats"},
     "sport": {"hoodie", "t-shirt", "shorts", "joggers", "leggings", "sneakers"},
-    "everyday": set(),  # anything goes
+    "everyday": set(),
 }
 
 
@@ -91,7 +81,6 @@ class Piece:
 
     @property
     def tone(self) -> str:
-        """Blue denim works like a neutral: it goes with almost anything."""
         if self.category == "jeans" and self.color_name in {"blue", "light blue"}:
             return "denim"
         return self.color_name
@@ -111,7 +100,6 @@ def color_score(a: str, b: str) -> tuple[float, str]:
     if pair in GOOD_PAIRS:
         return 1.0, f"{a} and {b} are a classic pair"
     if a in NEUTRALS and b in NEUTRALS:
-        # Light over dark (or the other way) reads better than two mid tones.
         contrast = (a in LIGHT and b in DARK) or (a in DARK and b in LIGHT)
         return (0.95, f"{a} and {b} give a clean contrast") if contrast else (0.85, f"{a} and {b} are calm neutrals")
     if a in NEUTRALS or b in NEUTRALS:
@@ -122,7 +110,6 @@ def color_score(a: str, b: str) -> tuple[float, str]:
 
 
 def style_score(a: str, b: str) -> tuple[float, str | None]:
-    """1.0 if the two pieces can share a dress level; less the further apart they are."""
     lo_a, hi_a = FORMALITY.get(a, (0, 2))
     lo_b, hi_b = FORMALITY.get(b, (0, 2))
     gap = max(lo_a - hi_b, lo_b - hi_a, 0)
@@ -158,18 +145,14 @@ def score(
     occasion: str,
     bottom: Piece | None = None,
 ) -> tuple[float, str]:
-    """Score a candidate (bottom or shoes) against the top. For shoes pass the chosen `bottom` too:
-    shoes are matched to the whole look. Returns score 0..1 and a one-sentence reason."""
     others = [anchor] + ([bottom] if bottom else [])
     colors = [color_score(o.tone, candidate.tone) for o in others]
     styles = [style_score(o.category, candidate.category) for o in others]
     worst = min(colors, key=lambda x: x[0])
     if worst[0] < 0.3:
-        c, c_reason = worst  # a clash anywhere spoils the look
+        c, c_reason = worst
     else:
         c = sum(x[0] for x in colors) / len(colors)
-        # Explain shoes by the trousers next to them, unless those are denim (fine with any shoe):
-        # then by the top.
         c_reason = colors[-1][1] if bottom and bottom.tone != "denim" else colors[0][1]
     s, s_reason = min(styles, key=lambda x: x[0])
     w, w_reason = weather_score(candidate.category, temperature_c)
@@ -193,15 +176,11 @@ PLURAL = {"jeans", "trousers", "chinos", "joggers", "shorts", "leggings", "sneak
 
 
 def explain(top: Piece, bottom: Piece, shoes: Piece, occasion: str) -> list[tuple[str, str, bool]]:
-    """Why a saved look works, as short points: (kind, sentence, good). kind is color, style or occasion;
-    good is False when the point is a weak spot of the look.
-    Built from the same rules that pick the pieces, so it never says more than they know."""
     points: list[tuple[str, str, bool]] = []
 
     def sentence(text: str) -> str:
         return text[0].upper() + text[1:] + "."
 
-    # Color: the top with the bottom, then the shoes with the trousers (or the top, next to denim).
     c, reason = color_score(top.tone, bottom.tone)
     points.append(("color", sentence(reason), c >= 0.5))
     shoe_partner = top if bottom.tone == "denim" else bottom
@@ -209,7 +188,6 @@ def explain(top: Piece, bottom: Piece, shoes: Piece, occasion: str) -> list[tupl
     if reason2 != reason:
         points.append(("color", sentence(f"{shoes.category} in {shoes.color_name}: {reason2}"), c2 >= 0.5))
 
-    # Style: do all three share a dress level?
     ranges = [FORMALITY.get(p.category, (0, 2)) for p in (top, bottom, shoes)]
     lo, hi = max(r[0] for r in ranges), min(r[1] for r in ranges)
     if lo <= hi:
@@ -221,7 +199,6 @@ def explain(top: Piece, bottom: Piece, shoes: Piece, occasion: str) -> list[tupl
         _, why = style_score(worst[0].category, worst[1].category)
         points.append(("style", sentence(why or "a mix of styles"), False))
 
-    # Occasion: does every piece suit the day it was saved for?
     fit = OCCASION_FIT.get(occasion, set())
     if fit:
         off = [p.category for p in (top, bottom, shoes) if p.category not in fit]

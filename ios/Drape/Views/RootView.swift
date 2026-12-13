@@ -2,7 +2,6 @@ import SwiftUI
 
 enum Tab { case today, wardrobe }
 
-/// Lets a pushed screen (the look screen) hide the floating tab bar while it is on top.
 final class TabBarState: ObservableObject {
     @Published var hidden = false
 }
@@ -12,7 +11,7 @@ struct RootView: View {
     @State private var tab: Tab = .today
     @AppStorage("introSeen") private var introSeen = false
     @State private var showCapture = false
-    @State private var wardrobeReset = 0 // bumped after a save so Wardrobe opens at its root
+    @State private var wardrobeReset = 0
     @StateObject private var tabBar = TabBarState()
 
     var body: some View {
@@ -22,7 +21,6 @@ struct RootView: View {
             ZStack(alignment: .bottom) {
                 Group {
                     switch tab {
-                    // Room for the tab bar. Pushed screens (LookDetailView) hide the bar instead.
                     case .today: NavigationStack { TodayView { showCapture = true }.safeAreaPadding(.bottom, PillTabBar.contentInset) }
                     case .wardrobe: NavigationStack { WardrobeView().safeAreaPadding(.bottom, PillTabBar.contentInset) }.id(wardrobeReset)
                     }
@@ -30,7 +28,6 @@ struct RootView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .environmentObject(tabBar)
 
-                // Always in the tree and slid away when hidden: an if/transition here got stuck half-faded.
                 PillTabBar(tab: $tab, onCamera: { showCapture = true })
                     .offset(y: tabBar.hidden ? 180 : 0)
                     .opacity(tabBar.hidden ? 0 : 1)

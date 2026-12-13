@@ -24,7 +24,6 @@ class ItemOut(BaseModel):
 
 
 class ItemUpdate(BaseModel):
-    """The user fixes what the model got wrong, in one tap."""
 
     category: str | None = None
     color_name: str | None = None
@@ -58,7 +57,6 @@ class LookOut(BaseModel):
     @computed_field
     @property
     def why(self) -> list[dict[str, str | bool]]:
-        """Why the look works: a few short points from the outfit rules."""
         piece = lambda i: Piece(i.category, i.color_name)
         return [{"kind": k, "text": t, "good": g} for k, t, g in
                 explain(piece(self.top), piece(self.bottom), piece(self.shoes), self.occasion.lower())]

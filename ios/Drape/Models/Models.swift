@@ -4,7 +4,6 @@ enum Slot: String, Codable, CaseIterable {
     case top, bottom, shoes
 }
 
-/// Whose wardrobe the app shows: men's or women's clothes. Unisex pieces show in both.
 enum Profile: String, CaseIterable {
     case men, women
 
@@ -20,7 +19,6 @@ struct Item: Codable, Identifiable, Hashable {
     var colorName: String
     var colorHex: String
     var source: String
-    /// men, women or unisex. Older servers send none: treated as unisex.
     var gender: String?
     var imagePath: String?
 
@@ -41,11 +39,9 @@ struct Look: Codable, Identifiable, Hashable {
     var top: Item
     var bottom: Item
     var shoes: Item
-    /// Why the look works, from the outfit rules on the server.
     var why: [LookPoint]?
 }
 
-/// One point about a look: what it's about (color, style, occasion), the sentence, and whether it's a strength.
 struct LookPoint: Codable, Hashable {
     let kind: String
     let text: String
@@ -85,7 +81,6 @@ struct Today: Codable {
 }
 
 enum Catalog {
-    /// Tops the app can recognize (photos are tops only).
     static let categories: [String] = ["sweater", "hoodie", "shirt", "t-shirt"]
     static let colors: [(name: String, hex: String)] = [
         ("black", "#1F2329"), ("navy", "#22344F"), ("grey", "#8C949E"),
@@ -93,7 +88,6 @@ enum Catalog {
     ]
     static let occasions = ["study", "work", "walk", "date", "sport"]
 
-    /// Which pieces suit which occasion: the same table as the backend's OCCASION_FIT (outfit/rules.py).
     static let occasionFit: [String: Set<String>] = [
         "study": ["sweater", "hoodie", "t-shirt", "shirt", "cardigan", "jeans", "chinos", "skirt", "sneakers", "boots", "flats"],
         "work": ["shirt", "blouse", "sweater", "cardigan", "jacket", "trousers", "chinos", "skirt", "loafers", "boots", "flats", "heels"],

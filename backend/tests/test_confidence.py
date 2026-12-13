@@ -1,5 +1,3 @@
-"""Photos the model is unsure about are rejected before anything is saved."""
-
 import asyncio
 import io
 
@@ -19,7 +17,6 @@ def recognition(confidence: float, checked: bool = True) -> Recognition:
 def test_unsure_only_when_the_model_looked_and_scored_low():
     assert recognition(0.55).unsure(0.70)
     assert not recognition(0.82).unsure(0.70)
-    # Bottoms and shoes come from the hint (the model does not know them): never rejected.
     assert not recognition(0.0, checked=False).unsure(0.70)
 
 
@@ -31,7 +28,7 @@ def _photo() -> UploadFile:
 
 
 class _NoDB:
-    def add(self, _):  # pragma: no cover - must not be reached
+    def add(self, _):
         raise AssertionError("an unrecognized photo must not be saved")
 
 
@@ -45,4 +42,4 @@ def test_upload_rejects_a_low_score_with_422(monkeypatch, tmp_path):
 
     assert err.value.status_code == 422
     assert err.value.detail["code"] == "not_recognized"
-    assert list(tmp_path.iterdir()) == []  # the photo was not kept
+    assert list(tmp_path.iterdir()) == []

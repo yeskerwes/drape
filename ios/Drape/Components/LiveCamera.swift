@@ -2,8 +2,6 @@ import AVFoundation
 import SwiftUI
 import UIKit
 
-/// The back camera running live inside the viewfinder; `capture()` takes a photo.
-/// On the simulator (no camera) `state` is `.unavailable` and the screen keeps its placeholder.
 @MainActor
 final class LiveCamera: NSObject, ObservableObject {
     enum State { case starting, running, denied, unavailable }
@@ -37,7 +35,7 @@ final class LiveCamera: NSObject, ObservableObject {
         guard state == .running else { return }
         onPhoto = done
         if let connection = output.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
-            connection.videoRotationAngle = 90 // portrait
+            connection.videoRotationAngle = 90
         }
         output.capturePhoto(with: AVCapturePhotoSettings(), delegate: self)
     }
@@ -75,7 +73,6 @@ extension LiveCamera: AVCapturePhotoCaptureDelegate {
     }
 }
 
-/// Shows the camera feed, filling its frame.
 struct CameraPreview: UIViewRepresentable {
     let session: AVCaptureSession
 

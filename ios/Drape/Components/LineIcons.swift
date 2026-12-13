@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Rounded white line icons used by the splash and the "Matching…" loader (style C in the design).
-/// Paths are in design units: 100 × 100 for the clothes, 100 × 130 for the hanger.
 enum LineIcon: CaseIterable {
     case tee, jeans, sneaker
 
@@ -22,16 +20,13 @@ enum LineIcon: CaseIterable {
         }
     }
 
-    /// Small filled dots (lace holes on the sneaker).
     var dots: [CGPoint] { self == .sneaker ? [CGPoint(x: 62, y: 54), CGPoint(x: 70, y: 58)] : [] }
 }
 
 enum HangerArt {
-    /// Short neck (logo hook v8, variant B): the curl sits close to the e.
     static let hook = "M50 40 V39 Q50 35 55 32 Q60 29 59 23 Q57 15 49 16 Q43 17 42 23"
 }
 
-/// Strokes design-unit paths, scaled to fit the frame width.
 struct LineArt: View {
     let paths: [String]
     var dots: [CGPoint] = []
@@ -56,7 +51,6 @@ extension LineArt {
     init(_ icon: LineIcon) { self.init(paths: icon.paths, dots: icon.dots) }
 }
 
-/// "Matching…" with three dots that light up in turn.
 struct LoadingDotsText: View {
     let text: String
 
@@ -66,7 +60,6 @@ struct LoadingDotsText: View {
             HStack(spacing: 0) {
                 Text(text)
                 ForEach(0..<3, id: \.self) { i in
-                    // Each dot fades in and out, 0.25 s after the one before it (1.4 s loop).
                     let phase = ((t - Double(i) * 0.25) / 1.4).truncatingRemainder(dividingBy: 1)
                     let lit = phase > 0 && phase < 0.4 ? sin(phase / 0.4 * .pi) : 0
                     Text(".").opacity(0.2 + 0.8 * lit)

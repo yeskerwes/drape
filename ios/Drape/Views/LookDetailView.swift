@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// A saved look: the collage, its three items, and Edit.
 struct LookDetailView: View {
     @State var look: Look
     @State private var editing = false
@@ -42,10 +41,8 @@ struct LookDetailView: View {
         }
         .background(Theme.appBackground.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
-        // No tab bar on a look: the screen gets the whole height.
         .onAppear { tabBar.hidden = true }
         .onDisappear { tabBar.hidden = false }
-        // A sheet, so pulling it down closes it (same as Cancel).
         .sheet(isPresented: $editing) {
             LookEditView(look: look) { updated in
                 if let updated { look = updated }
@@ -77,8 +74,6 @@ struct LookDetailView: View {
     }
 }
 
-/// "Why it works": the color, style and occasion points behind the look, each with a plain icon.
-/// Weak spots are shown too, marked in orange, so the note stays honest.
 struct WhyItWorks: View {
     let points: [LookPoint]
 
@@ -117,7 +112,6 @@ struct WhyItWorks: View {
     }
 }
 
-/// Same carousel as the builder, but every row can change — top included — and so can the occasion.
 struct LookEditView: View {
     let look: Look
     var onClose: (Look?) -> Void
@@ -136,7 +130,6 @@ struct LookEditView: View {
         VStack(spacing: 0) {
             EditorHeader(title: "Edit look", onCancel: { onClose(nil) }, onShuffle: shuffle)
                 .padding(.top, 8)
-            // Scrolls (and bounces) like any other screen; pulled down from the top it closes the sheet.
             ScrollView {
                 VStack(spacing: 0) {
                     CarouselRow(items: tops, index: $t, height: 150, label: "top").padding(.bottom, 14)
@@ -180,7 +173,6 @@ struct LookEditView: View {
     }
 }
 
-/// One row of occasion chips (Study, Work, Walk, Date, Sport); the picked one takes its tag colors.
 struct OccasionChips: View {
     @Binding var selection: String
 

@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Your photographed top stays fixed (Change retakes it). The model suggests 3–4 bottoms and shoes;
-/// flip through them with ← → and keep the ones you own.
 struct BuilderView: View {
     let top: Item
     var onCancel: () -> Void
@@ -37,7 +35,7 @@ struct BuilderView: View {
             .padding(.bottom, 14)
 
             if loading {
-                Color.clear.frame(height: 340) // the Matching screen covers everything meanwhile
+                Color.clear.frame(height: 340)
             } else {
                 CarouselRow(items: bottoms.map(\.item), index: $b, height: 210, label: "bottom", tag: { tag(bottoms[$0]) })
                     .padding(.bottom, 14)
@@ -69,7 +67,7 @@ struct BuilderView: View {
         .overlay {
             if loading { MatchingView().transition(.opacity) }
         }
-        .preferredColorScheme(loading ? .dark : .light) // white status bar on the black loader, dark again after
+        .preferredColorScheme(loading ? .dark : .light)
         .task { await load() }
     }
 
@@ -90,14 +88,12 @@ struct BuilderView: View {
         } catch {
             store.errorMessage = error.localizedDescription
         }
-        // Keep the loader up for at least one full t-shirt → jeans → sneaker round.
         let left = 2.1 - Date().timeIntervalSince(started)
         if left > 0 { try? await Task.sleep(for: .seconds(left)) }
         withAnimation(.easeOut(duration: 0.35)) { loading = false }
     }
 }
 
-/// Name the look and tag the occasion.
 struct SaveLookView: View {
     let top: Item
     let bottom: Item

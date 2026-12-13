@@ -1,15 +1,13 @@
 import SwiftUI
 
-/// Wardrobe: occasion folders on top, then your items as a sticker grid or your looks as collage cards.
 struct WardrobeView: View {
     @EnvironmentObject private var store: WardrobeStore
     @State private var section: Section = .items
-    @State private var occasion: String? = nil // nil = All
-    @State private var slot: Slot? = nil       // nil = all slots
+    @State private var occasion: String? = nil
+    @State private var slot: Slot? = nil
     @State private var searching = false
     @State private var query = ""
     @FocusState private var searchFocused: Bool
-    /// The item being held and dragged toward the trash, and where the finger is (global points).
     @State private var dragged: Item?
     @State private var dragPoint: CGPoint = .zero
     @State private var overTrash = false
@@ -42,7 +40,6 @@ struct WardrobeView: View {
                 .padding(.bottom, 20)
             }
             .scrollBounceBehavior(.always)
-            // Opening search from further down: jump back up to the field and bring up the keyboard.
             .onChange(of: searching) { _, on in
                 guard on else { searchFocused = false; return }
                 withAnimation { proxy.scrollTo("top", anchor: .top) }
@@ -50,7 +47,6 @@ struct WardrobeView: View {
             }
         }
         .background(Theme.appBackground.ignoresSafeArea())
-        // Native large title: big at the top, shrinks into the bar as you scroll.
         .navigationTitle("Wardrobe")
         .toolbarTitleDisplayMode(.inlineLarge)
         .toolbar {
@@ -74,9 +70,6 @@ struct WardrobeView: View {
         .animation(.easeOut(duration: 0.2), value: section)
     }
 
-    // MARK: Header and tabs
-
-    /// The search field, shown under the title while searching.
     @ViewBuilder private var header: some View {
         Color.clear.frame(height: 0)
         if searching {
@@ -111,8 +104,6 @@ struct WardrobeView: View {
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
-    // MARK: Occasion folders
-
     private var folders: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 12) {
@@ -138,13 +129,10 @@ struct WardrobeView: View {
         .accessibilityAddTraits(occasion == value ? .isSelected : [])
     }
 
-    /// Up to three items to stick out of a folder: a top, a bottom and another top if there is one.
     static func peek(_ items: [Item]) -> [Item] {
         let tops = items.filter { $0.slot == .top }, bottoms = items.filter { $0.slot == .bottom }
         return Array(([tops.first, bottoms.first, tops.dropFirst().first ?? items.last].compactMap { $0 }).prefix(3))
     }
-
-    // MARK: Items / looks
 
     private var slotChips: some View {
         HStack(spacing: 8) {
@@ -205,8 +193,6 @@ struct WardrobeView: View {
         }
     }
 
-    // MARK: Hold-to-trash
-
     @ViewBuilder private func itemCell(_ item: Item) -> some View {
         let cell = ItemSticker(item: item).frame(height: 116)
             .frame(maxWidth: .infinity)
@@ -215,13 +201,11 @@ struct WardrobeView: View {
             .accessibilityAction(named: "Delete") { if !item.isBasic { Task { await store.delete(item) } } }
 
         if item.isBasic {
-            cell // starter items can't be deleted
+            cell
         } else {
-            // Hold, then drag onto the trash that appears at the bottom.
             cell.gesture(LongPressGesture(minimumDuration: 0.35)
                 .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
                 .onChanged { value in
-                    // Wait for the first finger position: showing the sticker before it would flash it at (0, 0).
                     guard case .second(true, let drag?) = value else { return }
                     dragPoint = drag.location
                     if dragged == nil {
@@ -233,14 +217,11 @@ struct WardrobeView: View {
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
                         dragged = nil; overTrash = false; tabBar.hidden = false
                     }
-                    // No confirmation: dropping on the trash is the decision (looks built on it go too).
                     if let drop { Task { await store.delete(drop) } }
                 })
         }
     }
 
-    /// While an item is held: the item follows the finger, and a trash can waits at the bottom center.
-    /// It turns red and grows when the item is over it.
     @ViewBuilder private var dragLayer: some View {
         if let item = dragged {
             GeometryReader { geo in
@@ -284,8 +265,6 @@ struct WardrobeView: View {
     }
 }
 
-/// A folder: back wall, a few stickers tucked in, and a glass front pocket that is low on the left
-/// and rises on the right. Selected = brand blue, otherwise white.
 struct FolderCard: View {
     let title: String
     let subtitle: String
@@ -329,8 +308,6 @@ struct FolderCard: View {
     }
 }
 
-/// Front pocket outline from the design (132 × 150 box): soft, large corners and a smooth
-/// rise from the low left part to the high right part.
 struct FolderFront: Shape {
     func path(in r: CGRect) -> Path {
         let sx = r.width / 132, sy = r.height / 150

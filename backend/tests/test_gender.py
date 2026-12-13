@@ -31,6 +31,5 @@ def test_profiles_only_see_their_own_and_unisex_items():
         assert women and all(s.item.gender in {"women", "unisex"} for s in women)
         assert men and all(s.item.gender in {"men", "unisex"} for s in men)
         assert "skirt" in {s.item.category for s in women} and "skirt" not in {s.item.category for s in men}
-        # The women's starter looks are seeded once.
         seed_basics(db)
         assert db.scalars(select(Look).where(Look.name == "Dinner date")).all().__len__() == 1

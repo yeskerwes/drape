@@ -33,7 +33,6 @@ def save_look(body: LookIn, db: Session = Depends(get_db)) -> Look:
 
 @router.put("/{look_id}", response_model=LookOut)
 def edit_look(look_id: int, body: LookIn, db: Session = Depends(get_db)) -> Look:
-    """Save from the Edit screen: new items go on the mannequin."""
     look = db.get(Look, look_id)
     if look is None:
         raise HTTPException(404, "Look not found")

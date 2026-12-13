@@ -1,14 +1,10 @@
 import SwiftUI
 
-// Paper-doll stickers: every item is shown as a cut-out with a white outline.
-// An item with a real cut-out photo shows the photo; any other item shows a drawn garment in its color.
-
 enum GarmentKind: String, CaseIterable {
     case sweater, hoodie, tee, shirt
     case jeans, wide, barrel, joggers, skirt
     case sneakers, boots, loafers, heels
 
-    /// Picks the drawing for an item category from the API.
     init(slot: Slot, category: String) {
         let c = category.lowercased()
         switch slot {
@@ -37,9 +33,7 @@ struct GarmentShape {
     let dots: [CGPoint]
     let tabs: [Tab]
 
-    /// White border around the garment, in garment units.
     static let pad: CGFloat = 14
-    /// Shoes are drawn as a pair: the second shoe sits behind, up and to the left.
     var pairOffset: CGSize { pair ? CGSize(width: 18, height: 9) : .zero }
     var boxWidth: CGFloat { width + Self.pad * 2 + pairOffset.width }
     var boxHeight: CGFloat { height + Self.pad * 2 + pairOffset.height }
@@ -50,9 +44,6 @@ extension Item {
     var color: Color { Color(hex: colorHex) }
 }
 
-// MARK: - Views
-
-/// One item as a sticker: the cut-out photo if we have it, otherwise the drawn garment.
 struct ItemSticker: View {
     let item: Item
     @ObservedObject private var stickers = StickerStore.shared
@@ -82,7 +73,6 @@ struct StickerView: View {
     }
 }
 
-/// Cut-out photo with a thick white outline (baked into the image by StickerStore.outlined).
 struct PhotoSticker: View {
     let image: UIImage
 
@@ -92,7 +82,6 @@ struct PhotoSticker: View {
     }
 }
 
-/// Drawn garment, same look as the stickers on the design canvas.
 struct DrawnSticker: View {
     let kind: GarmentKind
     let color: Color
@@ -147,8 +136,6 @@ struct DrawnSticker: View {
     }
 }
 
-/// A look as a paper-doll board: bottom big on the left, top upper right, shoes lower right.
-/// The board is 300 × 340 units, same as the design.
 struct CollageView: View {
     let top: Item?
     let bottom: Item?
@@ -176,10 +163,9 @@ struct CollageView: View {
 
     private func place(_ item: Item, left: CGFloat, top: CGFloat, fitHeight: Bool, size: CGFloat, angle: Double, k: CGFloat) -> some View {
         let g = item.garment.shape
-        // Bottoms fit the column height, but wide ones are capped so they stay on the board.
         let s = (fitHeight ? min(size / g.height, 150 / g.width) : size / g.width) * k
         var x = left * k
-        if fitHeight { x += (112 * k - g.width * s) / 2 } // center narrow bottoms in their column
+        if fitHeight { x += (112 * k - g.width * s) / 2 }
         let lead = GarmentShape.pad + g.pairOffset.width, up = GarmentShape.pad + g.pairOffset.height
         return ItemSticker(item: item)
             .frame(width: g.boxWidth * s, height: g.boxHeight * s)
@@ -187,8 +173,6 @@ struct CollageView: View {
             .offset(x: x - lead * s, y: top * k - up * s)
     }
 }
-
-// MARK: - SVG path data (M, L, H, V, Q, Z — all the design uses)
 
 enum SVGPath {
     static func parse(_ d: String) -> Path {

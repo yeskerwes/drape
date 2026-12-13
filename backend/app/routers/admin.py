@@ -1,10 +1,3 @@
-"""A page that shows what the server stores (the wardrobe and the saved looks) and lets the team
-fill in the basic starter set: add a basic item with its photo, or give an existing one a photo.
-
-Open http://localhost:8000/ in a browser. It is a dev tool, not part of the app's API.
-The server keeps the original photo; the app downloads it and cuts the background out itself.
-"""
-
 from html import escape
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -45,7 +38,6 @@ async def add_basic(
     gender: str = Form("auto"),
     db: Session = Depends(get_db),
 ) -> RedirectResponse:
-    """A new basic item from a photo. The color is read from the photo unless one is picked."""
     if category not in CATEGORIES:
         raise HTTPException(422, f"Unknown category: {category}")
     data = await read_photo(photo)
@@ -77,7 +69,6 @@ def drop_photo(item_id: int, db: Session = Depends(get_db)) -> RedirectResponse:
 
 @router.post("/admin/items/{item_id}/delete")
 def delete_item(item_id: int, db: Session = Depends(get_db)) -> RedirectResponse:
-    """Deletes the item, its photo and the looks built on it."""
     item = _get(db, item_id)
     db.execute(delete(Look).where(or_(Look.top_id == item_id, Look.bottom_id == item_id, Look.shoes_id == item_id)))
     remove_photo(item)
@@ -114,7 +105,6 @@ def _actions(item: Item) -> str:
         out += f"""<form method="post" action="/admin/items/{item.id}/photo" enctype="multipart/form-data">
           <label class="btn">{label}<input type="file" name="photo" accept="image/*" hidden
             onchange="this.form.submit()"></label></form>"""
-    # A seeded basic would come back on the next start, so it only loses its photo.
     if item.source == "basic" and (item.slot, item.category, item.color_name, item.gender) in SEEDED:
         if item.image_path:
             out += f"""<form method="post" action="/admin/items/{item.id}/remove-photo">

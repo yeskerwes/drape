@@ -9,7 +9,6 @@ from .seed import add_gender_column, seed_basics
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    # MVP: create tables on start. Switch to Alembic migrations when the schema settles.
     add_gender_column(engine)
     Base.metadata.create_all(engine)
     with SessionLocal() as db:

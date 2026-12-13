@@ -1,11 +1,10 @@
 import SwiftUI
 
-/// Home: one of your saved looks laid flat right on the page (flat lay), with ‹ 2 of 5 › to flip through them.
 struct TodayView: View {
     var onSnap: () -> Void
     @EnvironmentObject private var store: WardrobeStore
     @State private var index = 0
-    @State private var picked = false // random look once, not again on coming back from a look
+    @State private var picked = false
 
     private var look: Look? {
         store.visibleLooks.isEmpty ? nil : store.visibleLooks[index % store.visibleLooks.count]
@@ -24,7 +23,6 @@ struct TodayView: View {
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.always)
         .background(Theme.appBackground.ignoresSafeArea())
-        // Native large title: big at the top, shrinks into the bar as you scroll.
         .navigationTitle("Your look today")
         .toolbarTitleDisplayMode(.inlineLarge)
         .navigationDestination(for: Look.self) { LookDetailView(look: $0) }
@@ -134,8 +132,6 @@ struct TodayView: View {
     }
 }
 
-/// The look laid flat: top upper left, bottom upper right, shoes below; each piece slightly turned.
-/// Positions come from the 390 pt wide design and scale with the screen.
 private struct FlatLay: View {
     let look: Look
 
@@ -156,7 +152,6 @@ private struct FlatLay: View {
         .contentShape(Rectangle())
     }
 
-    /// Fits the piece inside a w × h box (design points) placed at x, y.
     private func piece(_ item: Item, x: CGFloat, y: CGFloat, w: CGFloat, h: CGFloat, angle: Double, k: CGFloat) -> some View {
         ItemSticker(item: item)
             .frame(width: w * k, height: h * k)

@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// System camera. Gallery uses SwiftUI `PhotosPicker` instead.
 struct CameraPicker: UIViewControllerRepresentable {
     var onImage: (UIImage) -> Void
     @Environment(\.dismiss) private var dismiss

@@ -1,10 +1,7 @@
-"""Dominant color of a clothing photo, mapped to a small named palette."""
-
 from io import BytesIO
 
 from PIL import Image
 
-# Named palette the outfit rules understand.
 PALETTE: dict[str, str] = {
     "black": "#1F2329",
     "white": "#F3F3F0",
@@ -29,7 +26,6 @@ def _hex_to_rgb(h: str) -> tuple[int, int, int]:
 
 
 def nearest_color(rgb: tuple[int, int, int]) -> tuple[str, str]:
-    """Closest palette color (simple weighted RGB distance)."""
 
     def dist(name: str) -> float:
         r, g, b = _hex_to_rgb(PALETTE[name])
@@ -40,7 +36,6 @@ def nearest_color(rgb: tuple[int, int, int]) -> tuple[str, str]:
 
 
 def dominant_color(image_bytes: bytes) -> tuple[str, str]:
-    """Look at the center of the photo (where the item is) and pick its main color."""
     img = Image.open(BytesIO(image_bytes)).convert("RGB")
     w, h = img.size
     crop = img.crop((int(w * 0.25), int(h * 0.25), int(w * 0.75), int(h * 0.75)))
@@ -52,4 +47,4 @@ def dominant_color(image_bytes: bytes) -> tuple[str, str]:
         return nearest_color((128, 128, 128))
     index = counts[0][1]
     rgb = tuple(palette[index * 3 : index * 3 + 3])
-    return nearest_color(rgb)  # type: ignore[arg-type]
+    return nearest_color(rgb)

@@ -33,8 +33,6 @@ async def read_photo(photo: UploadFile) -> bytes:
 
 
 def upright(data: bytes) -> bytes:
-    """Phones store photos sideways plus an EXIF "rotate me" tag. Apply the turn, so the model,
-    the color reader and the saved file all see the item the right way up."""
     try:
         img = Image.open(io.BytesIO(data))
         if img.getexif().get(0x0112, 1) == 1:
@@ -42,7 +40,7 @@ def upright(data: bytes) -> bytes:
         out = io.BytesIO()
         ImageOps.exif_transpose(img).convert("RGB").save(out, "JPEG", quality=90)
         return out.getvalue()
-    except Exception:  # a format Pillow cannot read (e.g. HEIC): keep it as is
+    except Exception:
         return data
 
 
@@ -55,7 +53,6 @@ def save_photo(data: bytes, content_type: str | None) -> Path:
 
 
 def remove_photo(item: Item) -> None:
-    """Deletes the item's photo file, if it has one."""
     if item.image_path:
         Path(item.image_path).unlink(missing_ok=True)
         item.image_path = None
@@ -67,11 +64,9 @@ async def upload_item(
     hint: str | None = Form(None),
     db: Session = Depends(get_db),
 ) -> RecognitionOut:
-    """Photo in -> category + color out, saved to the wardrobe."""
     data = await read_photo(photo)
     result = recognizer.recognize(data, hint=hint)
     if result.unsure(settings.min_confidence):
-        # Nothing is saved: the app shows the message and asks for another photo.
         raise HTTPException(
             status_code=422,
             detail={
@@ -100,7 +95,6 @@ async def upload_item(
 
 @router.get("", response_model=list[ItemOut])
 def list_items(slot: str | None = None, gender: str | None = None, db: Session = Depends(get_db)) -> list[Item]:
-    """All items, or one slot. With gender (men or women): that profile's items plus unisex ones."""
     query = select(Item).order_by(Item.source.desc(), Item.created_at.desc())
     if slot:
         query = query.where(Item.slot == slot)
@@ -111,7 +105,6 @@ def list_items(slot: str | None = None, gender: str | None = None, db: Session =
 
 @router.get("/{item_id}/photo")
 def item_photo(item_id: int, db: Session = Depends(get_db)) -> FileResponse:
-    """The original photo. The app cuts the background out itself."""
     item = db.get(Item, item_id)
     if item is None or not item.image_path or not Path(item.image_path).is_file():
         raise HTTPException(404, "No photo")
@@ -147,8 +140,6 @@ def delete_item(item_id: int, db: Session = Depends(get_db)) -> None:
         raise HTTPException(404, "Item not found")
     if item.source == "basic":
         raise HTTPException(400, "Basic items cannot be deleted")
-    # Looks with this item go too. Done here because SQLite ignores ON DELETE CASCADE
-    # unless foreign keys are switched on for the connection.
     db.execute(delete(Look).where(or_(Look.top_id == item_id, Look.bottom_id == item_id, Look.shoes_id == item_id)))
     remove_photo(item)
     db.delete(item)

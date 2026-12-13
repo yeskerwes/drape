@@ -1,20 +1,3 @@
-"""Builds ml/data/{train,val}/<category>/ for the 4 top types the app asks about, from two sources:
-
-1. Fashion Product Images (small), studio product photos
-   (Hugging Face: ashraq/fashion-product-images-small, parquet files in ml/data/raw/).
-   Tshirts -> t-shirt, Shirts -> shirt, Sweaters -> sweater,
-   Sweatshirts -> hoodie if the name says "hood", else sweater (a crew-neck sweatshirt looks like a sweater).
-2. Clothing Dataset by Alexey Grigorev (GitHub alexeygrigorev/clothing-dataset, CC0): everyday photos of
-   clothes on a floor, bed or hanger, like ours. In ml/data/raw/grigorev/ (pick.txt + images/).
-   Hoodie -> hoodie, Shirt -> shirt, T-Shirt -> t-shirt. Its "Longsleeve" photos mix sweaters with
-   long-sleeve tees, so sweaters (and a few hoodies) were picked by hand: ml/labels/grigorev_longsleeve.tsv.
-
-Also ml/data/own/<category>/ from our own top photos stored by the backend (final check only).
-
-Run from the repo root:
-    backend/.venv/bin/python ml/prepare_data.py
-"""
-
 import io
 import random
 import shutil
@@ -31,7 +14,6 @@ CLASSES = {"Tshirts": "t-shirt", "Shirts": "shirt", "Sweaters": "sweater", "Swea
 GRIGOREV = Path("ml/data/raw/grigorev")
 LONGSLEEVE_LABELS = Path("ml/labels/grigorev_longsleeve.tsv")
 GRIGOREV_CLASSES = {"Hoodie": "hoodie", "Shirt": "shirt", "T-Shirt": "t-shirt"}
-# Product t-shirts and shirts outnumber sweaters 25:1; cap them so the model does not just learn "t-shirt".
 CAP = 1200
 VAL_SHARE = 0.15
 SEED = 7
@@ -91,7 +73,6 @@ def dataset() -> None:
     counts: Counter = Counter()
     for split in ("train", "val"):
         shutil.rmtree(OUT / split, ignore_errors=True)
-    # Each source is split on its own, so validation has everyday photos too.
     for source, by_class, cap in (("product", product_photos(), CAP), ("everyday", everyday_photos(), None)):
         for cat, rows in by_class.items():
             rng.shuffle(rows)
@@ -110,7 +91,6 @@ def dataset() -> None:
 
 
 def own_photos() -> None:
-    """Our own tops from the backend (the photos the app or the team uploaded): a small, real check."""
     out = OUT / "own"
     shutil.rmtree(out, ignore_errors=True)
     if not BACKEND_DB.exists():

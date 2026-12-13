@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// "Before you shoot": shown over the camera each time it opens (Photo tip B2 on the canvas).
-/// Two pairs, wrong on the left and right on the right: a plain background, and the piece laid straight.
 struct PhotoTipSheet: View {
     var onDone: () -> Void
 
@@ -63,7 +61,6 @@ private struct TipPair: View {
     }
 }
 
-/// A mock photo: a real cut-out on a plain or loudly patterned surface, straight or thrown at an angle.
 private struct TipPhoto: View {
     enum Surface { case plain, pattern }
     let item: String
@@ -91,7 +88,6 @@ private struct TipPhoto: View {
             RadialGradient(colors: [Color(hex: "#FBFBFA"), Color(hex: "#EFEFED"), Color(hex: "#E4E4E1")],
                            center: UnitPoint(x: 0.5, y: 0.35), startRadius: 0, endRadius: 160)
         case .pattern:
-            // A loud plaid blanket: mustard with red and navy stripes.
             Canvas { ctx, size in
                 ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: "#D9A441")))
                 var x: CGFloat = 0

@@ -3,7 +3,6 @@ import UIKit
 
 enum APIError: LocalizedError {
     case badStatus(Int, String)
-    /// The model scored the photo under the server's confidence bar: probably not a top.
     case notRecognized(String)
     var errorDescription: String? {
         switch self {
@@ -13,14 +12,11 @@ enum APIError: LocalizedError {
     }
 }
 
-/// `{"detail": {"code": "not_recognized", "message": "..."}}`, sent by POST /items for an unrecognized photo.
 private struct ErrorBody: Decodable {
     struct Detail: Decodable { let code: String?; let message: String? }
     let detail: Detail
 }
 
-/// Talks to the FastAPI backend on the Mac. The simulator reaches it at localhost;
-/// a real phone (on the same Wi-Fi) uses the Mac's network name from `API_HOST` in project.yml.
 final class APIClient {
     static let shared = APIClient()
 
@@ -45,8 +41,6 @@ final class APIClient {
         e.keyEncodingStrategy = .convertToSnakeCase
         return e
     }()
-
-    // MARK: Items
 
     func uploadPhoto(_ image: UIImage, hint: String? = nil) async throws -> Recognition {
         guard let jpeg = image.uploadReady().jpegData(compressionQuality: 0.85) else { throw URLError(.cannotDecodeContentData) }
@@ -79,7 +73,6 @@ final class APIClient {
         return try await sendJSON("items/\(id)", method: "PATCH", body: Patch(category: category, colorName: colorName))
     }
 
-    /// The item's original photo, as it was uploaded (background not removed).
     func photo(itemId: Int) async throws -> Data {
         let (data, response) = try await session.data(from: baseURL.appending(path: "items/\(itemId)/photo"))
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
@@ -95,8 +88,6 @@ final class APIClient {
         guard (200..<300).contains(code) else { throw URLError(.badServerResponse) }
     }
 
-    // MARK: Looks
-
     func looks() async throws -> [Look] {
         try await send(URLRequest(url: baseURL.appending(path: "looks")))
     }
@@ -108,8 +99,6 @@ final class APIClient {
     func updateLook(id: Int, _ input: LookInput) async throws -> Look {
         try await sendJSON("looks/\(id)", method: "PUT", body: input)
     }
-
-    // MARK: Outfits
 
     func recommend(topId: Int, occasion: String = "everyday", profile: Profile, lat: Double?, lon: Double?) async throws -> Recommendation {
         var url = baseURL.appending(path: "recommend")
@@ -127,8 +116,6 @@ final class APIClient {
         url.append(queryItems: [URLQueryItem(name: "lat", value: String(lat)), URLQueryItem(name: "lon", value: String(lon))])
         return try await send(URLRequest(url: url))
     }
-
-    // MARK: Plumbing
 
     private func sendJSON<B: Encodable, T: Decodable>(_ path: String, method: String, body: B) async throws -> T {
         var req = URLRequest(url: baseURL.appending(path: path))
@@ -153,8 +140,6 @@ final class APIClient {
 }
 
 private extension UIImage {
-    /// Redrawn upright (no EXIF rotation left for the server to miss) and at most 1600 px on the long side:
-    /// enough for recognition, and a fraction of a 12 MP original.
     func uploadReady(maxSide: CGFloat = 1600) -> UIImage {
         let scale = min(1, maxSide / max(size.width, size.height))
         let target = CGSize(width: (size.width * scale).rounded(), height: (size.height * scale).rounded())

@@ -1,19 +1,16 @@
 import SwiftUI
 
-/// App state shared by all screens.
 @MainActor
 final class WardrobeStore: ObservableObject {
     @Published var items: [Item] = []
     @Published var looks: [Look] = []
     @Published var errorMessage: String?
-    /// Men's or women's wardrobe; remembered between launches.
     @Published var profile: Profile = Profile(rawValue: UserDefaults.standard.string(forKey: "profile") ?? "") ?? .men {
         didSet { UserDefaults.standard.set(profile.rawValue, forKey: "profile") }
     }
 
     private let api = APIClient.shared
 
-    // MVP: fixed city coordinates until CoreLocation is wired in.
     let lat = 43.24
     let lon = 76.89
 
@@ -27,8 +24,6 @@ final class WardrobeStore: ObservableObject {
             errorMessage = error.localizedDescription
             return
         }
-        // Server photos (the basic set) become stickers in the background; the wardrobe
-        // lists basics only once they have one, so it is redrawn as they arrive.
         let all = self.items
         Task {
             await StickerStore.shared.fetchMissing(all)
@@ -38,14 +33,10 @@ final class WardrobeStore: ObservableObject {
 
     func items(in slot: Slot) -> [Item] { items.filter { $0.slot == slot && $0.fits(profile) } }
 
-    /// Saved looks for the current profile: every piece is the profile's own or unisex.
     var visibleLooks: [Look] {
         looks.filter { [$0.top, $0.bottom, $0.shoes].allSatisfy { $0.fits(profile) } }
     }
 
-    /// What the wardrobe shows as "your" items: photos you took plus anything used in a saved look.
-    /// Drawn basics are not shown on their own; basics with a real photo (the ready set) are.
-    /// An occasion folder holds the items that suit it (Catalog.occasionFit) plus anything worn in a look for it.
     func wardrobeItems(occasion: String? = nil) -> [Item] {
         let own = items.filter { $0.fits(profile) && (!$0.isBasic || StickerStore.shared.image(for: $0) != nil) }
         var seen = Set<Int>(), all: [Item] = []
@@ -58,12 +49,10 @@ final class WardrobeStore: ObservableObject {
         return all.filter { fit.contains($0.category.lowercased()) || worn.contains($0.id) }
     }
 
-    /// Looks that would go away with this item (the backend deletes them with it).
     func looks(using item: Item) -> [Look] {
         looks.filter { $0.top.id == item.id || $0.bottom.id == item.id || $0.shoes.id == item.id }
     }
 
-    /// Delete an item and the looks built on it.
     func delete(_ item: Item) async {
         do {
             try await APIClient.shared.deleteItem(id: item.id)

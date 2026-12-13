@@ -6,7 +6,6 @@ struct DrapeApp: App {
     @State private var showSplash = true
 
     init() {
-        // Large titles in the app's own type: heavy and near-black.
         let ink = UIColor(red: 0x11 / 255, green: 0x12 / 255, blue: 0x14 / 255, alpha: 1)
         let bar = UINavigationBar.appearance()
         bar.largeTitleTextAttributes = [.font: UIFont.systemFont(ofSize: 34, weight: .heavy), .foregroundColor: ink]
