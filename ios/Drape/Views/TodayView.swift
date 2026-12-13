@@ -27,7 +27,6 @@ struct TodayView: View {
         // Native large title: big at the top, shrinks into the bar as you scroll.
         .navigationTitle("Your look today")
         .toolbarTitleDisplayMode(.inlineLarge)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { ProfileToggle() } }
         .navigationDestination(for: Look.self) { LookDetailView(look: $0) }
         .onChange(of: store.profile) { index = 0 }
         .onAppear {

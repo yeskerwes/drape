@@ -17,7 +17,7 @@ struct RootView: View {
 
     var body: some View {
         if !introSeen {
-            IntroView { withAnimation { introSeen = true } }
+            IntroView { introSeen = true }
         } else {
             ZStack(alignment: .bottom) {
                 Group {
