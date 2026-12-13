@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, computed_field
 from .outfit.rules import Piece, explain
 
 Slot = Literal["top", "bottom", "shoes"]
+Gender = Literal["men", "women", "unisex"]
 
 
 class ItemOut(BaseModel):
@@ -17,6 +18,7 @@ class ItemOut(BaseModel):
     color_name: str
     color_hex: str
     source: str
+    gender: Gender = "unisex"
     image_path: str | None
     created_at: datetime
 
@@ -26,6 +28,7 @@ class ItemUpdate(BaseModel):
 
     category: str | None = None
     color_name: str | None = None
+    gender: Gender | None = None
 
 
 class RecognitionOut(BaseModel):

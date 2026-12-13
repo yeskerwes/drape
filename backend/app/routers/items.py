@@ -87,10 +87,13 @@ async def upload_item(
 
 
 @router.get("", response_model=list[ItemOut])
-def list_items(slot: str | None = None, db: Session = Depends(get_db)) -> list[Item]:
+def list_items(slot: str | None = None, gender: str | None = None, db: Session = Depends(get_db)) -> list[Item]:
+    """All items, or one slot. With gender (men or women): that profile's items plus unisex ones."""
     query = select(Item).order_by(Item.source.desc(), Item.created_at.desc())
     if slot:
         query = query.where(Item.slot == slot)
+    if gender:
+        query = query.where(Item.gender.in_([gender, "unisex"]))
     return list(db.scalars(query))
 
 
@@ -118,6 +121,8 @@ def fix_item(item_id: int, body: ItemUpdate, db: Session = Depends(get_db)) -> I
             raise HTTPException(422, f"Unknown color: {body.color_name}")
         item.color_name = body.color_name
         item.color_hex = PALETTE[body.color_name]
+    if body.gender:
+        item.gender = body.gender
     db.commit()
     db.refresh(item)
     return item

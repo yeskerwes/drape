@@ -294,3 +294,28 @@ struct StatusBarFade: ViewModifier {
 extension View {
     func statusBarFade() -> some View { modifier(StatusBarFade()) }
 }
+
+
+/// Switches the wardrobe between men's and women's clothes. Unisex pieces (sweaters, tees, sneakers) stay in both.
+struct ProfileToggle: View {
+    @EnvironmentObject private var store: WardrobeStore
+
+    var body: some View {
+        Button {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { store.profile = store.profile.other }
+        } label: {
+            // An HStack, not a Label: in the toolbar a Label shows its icon only.
+            HStack(spacing: 5) {
+                Image(systemName: store.profile.icon).contentTransition(.symbolEffect(.replace))
+                Text(store.profile.title)
+            }
+            .font(.system(size: 14, weight: .bold))
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 4)
+            .fixedSize()
+        }
+        .sensoryFeedback(.selection, trigger: store.profile)
+        .accessibilityLabel("Wardrobe: \(store.profile.title)")
+        .accessibilityHint("Switches to \(store.profile.other.title.lowercased())'s clothes")
+    }
+}

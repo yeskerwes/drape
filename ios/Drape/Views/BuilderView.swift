@@ -84,7 +84,7 @@ struct BuilderView: View {
         guard loading else { return }
         let started = Date()
         do {
-            let r = try await APIClient.shared.recommend(topId: top.id, lat: store.lat, lon: store.lon)
+            let r = try await APIClient.shared.recommend(topId: top.id, profile: store.profile, lat: store.lat, lon: store.lon)
             bottoms = Array(r.bottoms.prefix(4))
             shoes = Array(r.shoes.prefix(4))
         } catch {

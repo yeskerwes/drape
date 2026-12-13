@@ -24,7 +24,7 @@ struct WardrobeView: View {
     }
 
     private var looks: [Look] {
-        store.looks
+        store.visibleLooks
             .filter { occasion == nil || $0.occasion.lowercased() == occasion }
             .filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
     }
@@ -54,6 +54,7 @@ struct WardrobeView: View {
         .navigationTitle("Wardrobe")
         .toolbarTitleDisplayMode(.inlineLarge)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { ProfileToggle() }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     withAnimation { searching.toggle(); if !searching { query = "" } }
@@ -126,7 +127,7 @@ struct WardrobeView: View {
     private func folder(_ value: String?) -> some View {
         let folderItems = store.wardrobeItems(occasion: value)
         let count = section == .items ? folderItems.count
-            : store.looks.filter { value == nil || $0.occasion.lowercased() == value }.count
+            : store.visibleLooks.filter { value == nil || $0.occasion.lowercased() == value }.count
         let unit = section == .items ? (count == 1 ? "item" : "items") : (count == 1 ? "look" : "looks")
         return Button { occasion = value } label: {
             FolderCard(title: value?.capitalized ?? (section == .items ? "All items" : "All looks"), subtitle: "\(count) \(unit)",
@@ -170,7 +171,7 @@ struct WardrobeView: View {
     @ViewBuilder private var content: some View {
         if section == .items {
             if items.isEmpty {
-                emptyText(store.looks.isEmpty ? "Snap a top with the camera —\nyour items will show up here." : "Nothing here yet.")
+                emptyText(store.visibleLooks.isEmpty ? "Snap a top with the camera —\nyour items will show up here." : "Nothing here yet.")
             } else {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 6) {
                     ForEach(items) { item in
@@ -181,7 +182,7 @@ struct WardrobeView: View {
             }
         } else {
             if looks.isEmpty {
-                emptyText(store.looks.isEmpty ? "No looks yet.\nSnap a top to build your first one." : "No \(occasion?.capitalized ?? "") looks yet.")
+                emptyText(store.visibleLooks.isEmpty ? "No looks yet.\nSnap a top to build your first one." : "No \(occasion?.capitalized ?? "") looks yet.")
             } else {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
                     ForEach(looks) { look in

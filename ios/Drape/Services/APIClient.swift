@@ -102,9 +102,10 @@ final class APIClient {
 
     // MARK: Outfits
 
-    func recommend(topId: Int, occasion: String = "everyday", lat: Double?, lon: Double?) async throws -> Recommendation {
+    func recommend(topId: Int, occasion: String = "everyday", profile: Profile, lat: Double?, lon: Double?) async throws -> Recommendation {
         var url = baseURL.appending(path: "recommend")
-        var q = [URLQueryItem(name: "top_id", value: String(topId)), URLQueryItem(name: "occasion", value: occasion)]
+        var q = [URLQueryItem(name: "top_id", value: String(topId)), URLQueryItem(name: "occasion", value: occasion),
+                 URLQueryItem(name: "gender", value: profile.rawValue)]
         if let lat, let lon {
             q += [URLQueryItem(name: "lat", value: String(lat)), URLQueryItem(name: "lon", value: String(lon))]
         }

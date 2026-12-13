@@ -26,15 +26,20 @@ CATEGORIES: dict[str, str] = {
     "shirt": "top",
     "t-shirt": "top",
     "jacket": "top",
+    "blouse": "top",
+    "cardigan": "top",
     "jeans": "bottom",
     "chinos": "bottom",
     "trousers": "bottom",
     "joggers": "bottom",
     "shorts": "bottom",
     "skirt": "bottom",
+    "leggings": "bottom",
     "sneakers": "shoes",
     "boots": "shoes",
     "loafers": "shoes",
+    "heels": "shoes",
+    "flats": "shoes",
 }
 
 

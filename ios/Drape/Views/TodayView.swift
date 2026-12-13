@@ -8,7 +8,7 @@ struct TodayView: View {
     @State private var picked = false // random look once, not again on coming back from a look
 
     private var look: Look? {
-        store.looks.isEmpty ? nil : store.looks[index % store.looks.count]
+        store.visibleLooks.isEmpty ? nil : store.visibleLooks[index % store.visibleLooks.count]
     }
 
     var body: some View {
@@ -27,16 +27,18 @@ struct TodayView: View {
         // Native large title: big at the top, shrinks into the bar as you scroll.
         .navigationTitle("Your look today")
         .toolbarTitleDisplayMode(.inlineLarge)
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { ProfileToggle() } }
         .navigationDestination(for: Look.self) { LookDetailView(look: $0) }
+        .onChange(of: store.profile) { index = 0 }
         .onAppear {
-            guard !picked, store.looks.count > 1 else { return }
+            guard !picked, store.visibleLooks.count > 1 else { return }
             picked = true
-            index = Int.random(in: 0..<store.looks.count)
+            index = Int.random(in: 0..<store.visibleLooks.count)
         }
     }
 
     private func lookCard(_ look: Look) -> some View {
-        let count = store.looks.count
+        let count = store.visibleLooks.count
         return VStack(alignment: .leading, spacing: 0) {
             NavigationLink(value: look) { FlatLay(look: look) }
                 .buttonStyle(.plain)
@@ -93,8 +95,8 @@ struct TodayView: View {
     }
 
     private func step(_ by: Int) {
-        guard store.looks.count > 1 else { return }
-        index = (index + by + store.looks.count) % store.looks.count
+        guard store.visibleLooks.count > 1 else { return }
+        index = (index + by + store.visibleLooks.count) % store.visibleLooks.count
     }
 
     private var empty: some View {

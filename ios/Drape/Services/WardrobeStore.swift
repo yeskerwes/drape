@@ -6,6 +6,10 @@ final class WardrobeStore: ObservableObject {
     @Published var items: [Item] = []
     @Published var looks: [Look] = []
     @Published var errorMessage: String?
+    /// Men's or women's wardrobe; remembered between launches.
+    @Published var profile: Profile = Profile(rawValue: UserDefaults.standard.string(forKey: "profile") ?? "") ?? .men {
+        didSet { UserDefaults.standard.set(profile.rawValue, forKey: "profile") }
+    }
 
     private let api = APIClient.shared
 
@@ -32,20 +36,25 @@ final class WardrobeStore: ObservableObject {
         }
     }
 
-    func items(in slot: Slot) -> [Item] { items.filter { $0.slot == slot } }
+    func items(in slot: Slot) -> [Item] { items.filter { $0.slot == slot && $0.fits(profile) } }
+
+    /// Saved looks for the current profile: every piece is the profile's own or unisex.
+    var visibleLooks: [Look] {
+        looks.filter { [$0.top, $0.bottom, $0.shoes].allSatisfy { $0.fits(profile) } }
+    }
 
     /// What the wardrobe shows as "your" items: photos you took plus anything used in a saved look.
     /// Drawn basics are not shown on their own; basics with a real photo (the ready set) are.
     /// An occasion folder holds the items that suit it (Catalog.occasionFit) plus anything worn in a look for it.
     func wardrobeItems(occasion: String? = nil) -> [Item] {
-        let own = items.filter { !$0.isBasic || StickerStore.shared.image(for: $0) != nil }
+        let own = items.filter { $0.fits(profile) && (!$0.isBasic || StickerStore.shared.image(for: $0) != nil) }
         var seen = Set<Int>(), all: [Item] = []
-        for item in own + looks.flatMap({ [$0.top, $0.bottom, $0.shoes] }) where seen.insert(item.id).inserted {
+        for item in own + visibleLooks.flatMap({ [$0.top, $0.bottom, $0.shoes] }) where seen.insert(item.id).inserted {
             all.append(item)
         }
         guard let occasion else { return all }
         let fit = Catalog.occasionFit[occasion] ?? []
-        let worn = Set(looks.filter { $0.occasion.lowercased() == occasion }.flatMap { [$0.top.id, $0.bottom.id, $0.shoes.id] })
+        let worn = Set(visibleLooks.filter { $0.occasion.lowercased() == occasion }.flatMap { [$0.top.id, $0.bottom.id, $0.shoes.id] })
         return all.filter { fit.contains($0.category.lowercased()) || worn.contains($0.id) }
     }
 
@@ -58,6 +67,7 @@ final class WardrobeStore: ObservableObject {
     func delete(_ item: Item) async {
         do {
             try await APIClient.shared.deleteItem(id: item.id)
+            StickerStore.shared.remove(for: item.id)
             items.removeAll { $0.id == item.id }
             looks.removeAll { $0.top.id == item.id || $0.bottom.id == item.id || $0.shoes.id == item.id }
         } catch {

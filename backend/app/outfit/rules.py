@@ -50,28 +50,36 @@ FORMALITY: dict[str, tuple[int, int]] = {
     "sweater": (1, 2),
     "shirt": (1, 2),
     "jacket": (1, 2),
+    "blouse": (1, 2),
+    "cardigan": (1, 2),
     "joggers": (0, 0),
     "shorts": (0, 1),
     "jeans": (1, 1),
     "chinos": (1, 2),
     "trousers": (2, 2),
     "skirt": (1, 2),
+    "leggings": (0, 1),
     "sneakers": (0, 1),
     "boots": (1, 2),
     "loafers": (2, 2),
+    "heels": (2, 2),
+    "flats": (1, 2),
 }
 
-WARM = {"sweater", "hoodie", "jacket", "jeans", "trousers", "joggers", "boots"}
-COLD_UNFRIENDLY = {"shorts", "skirt", "loafers"}
-HOT_UNFRIENDLY = {"sweater", "hoodie", "jacket", "boots"}
+WARM = {"sweater", "hoodie", "jacket", "cardigan", "jeans", "trousers", "joggers", "boots"}
+COLD_UNFRIENDLY = {"shorts", "skirt", "loafers", "heels", "flats"}
+HOT_UNFRIENDLY = {"sweater", "hoodie", "jacket", "cardigan", "boots"}
 
 # Occasions in the app: study, work, walk, date, sport ("everyday" = no occasion picked).
 OCCASION_FIT = {
-    "study": {"sweater", "hoodie", "t-shirt", "shirt", "jeans", "chinos", "sneakers", "boots"},
-    "work": {"shirt", "sweater", "jacket", "trousers", "chinos", "loafers", "boots"},
-    "walk": {"t-shirt", "hoodie", "sweater", "jeans", "chinos", "shorts", "sneakers", "boots"},
-    "date": {"shirt", "sweater", "jacket", "t-shirt", "jeans", "trousers", "chinos", "skirt", "loafers", "boots"},
-    "sport": {"hoodie", "t-shirt", "shorts", "joggers", "sneakers"},
+    "study": {"sweater", "hoodie", "t-shirt", "shirt", "cardigan", "jeans", "chinos", "skirt", "sneakers", "boots",
+              "flats"},
+    "work": {"shirt", "blouse", "sweater", "cardigan", "jacket", "trousers", "chinos", "skirt", "loafers", "boots",
+             "flats", "heels"},
+    "walk": {"t-shirt", "hoodie", "sweater", "cardigan", "jeans", "chinos", "shorts", "sneakers", "boots", "flats"},
+    "date": {"shirt", "blouse", "sweater", "jacket", "t-shirt", "jeans", "trousers", "chinos", "skirt", "loafers",
+             "boots", "heels", "flats"},
+    "sport": {"hoodie", "t-shirt", "shorts", "joggers", "leggings", "sneakers"},
     "everyday": set(),  # anything goes
 }
 
@@ -180,7 +188,8 @@ def score(
 
 
 LEVELS = {0: "sporty", 1: "casual", 2: "smart"}
-PLURAL = {"jeans", "trousers", "chinos", "joggers", "shorts", "sneakers", "boots", "loafers"}
+PLURAL = {"jeans", "trousers", "chinos", "joggers", "shorts", "leggings", "sneakers", "boots", "loafers", "heels",
+          "flats"}
 
 
 def explain(top: Piece, bottom: Piece, shoes: Piece, occasion: str) -> list[tuple[str, str, bool]]:

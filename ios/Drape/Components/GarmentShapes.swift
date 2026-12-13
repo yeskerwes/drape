@@ -66,6 +66,12 @@ extension GarmentKind {
                          outline: "M8 26 Q10 14 24 14 Q40 20 62 22 Q86 24 94 36 L94 44 L8 44 Z",
                          details: "M44 21 Q56 30 70 23 M50 25 L64 25",
                          sole: "M7 40 L95 40 L95 46 Q95 50 90 50 L12 50 Q7 50 7 46 Z", dots: [], tabs: [.init(x: -6, y: 20, angle: -20), .init(x: 100, y: 24, angle: 20)])
+        case .heels:
+            // A pump: low-cut upper, pointed toe, thin heel under the back.
+            GarmentShape(width: 110, height: 70, pair: true, stitch: false,
+                         outline: "M8 14 Q12 8 20 10 Q30 26 52 30 Q80 34 98 46 Q100 50 94 50 L60 50 Q42 42 27 44 L24 68 L17 68 L14 40 Q6 30 8 14 Z",
+                         details: "M20 10 Q30 30 52 34",
+                         sole: nil, dots: [], tabs: [.init(x: -6, y: 8, angle: -20), .init(x: 100, y: 38, angle: 20)])
         }
     }
 }

@@ -4,12 +4,13 @@ from fastapi import FastAPI
 
 from .db import Base, SessionLocal, engine
 from .routers import admin, items, looks, recommend
-from .seed import seed_basics
+from .seed import add_gender_column, seed_basics
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     # MVP: create tables on start. Switch to Alembic migrations when the schema settles.
+    add_gender_column(engine)
     Base.metadata.create_all(engine)
     with SessionLocal() as db:
         seed_basics(db)

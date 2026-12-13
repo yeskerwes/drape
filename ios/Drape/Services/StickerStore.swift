@@ -31,7 +31,9 @@ final class StickerStore: ObservableObject {
     /// The item's sticker: the cut-out made on this phone, the cut-out of its server photo,
     /// or for a starter-set item a photo sticker shipped with the app (Assets: "basic-<category>-<color>").
     func image(for item: Item) -> UIImage? {
-        if let own = image(for: item.id) { return own }
+        // Own cut-outs exist only for photos taken on this phone. A basic item can get the id of a
+        // deleted photo item (SQLite reuses the top id), so it never looks at those files.
+        if !item.isBasic, let own = image(for: item.id) { return own }
         if let remote = remoteImage(for: item) { return remote }
         guard item.isBasic else { return nil }
         let name = "basic-\(item.category)-\(item.colorName)".lowercased().replacingOccurrences(of: " ", with: "-")
@@ -62,7 +64,8 @@ final class StickerStore: ObservableObject {
     /// Downloads and cuts out the server photos this phone has no sticker for yet, one at a time.
     /// Items whose photo can't be cut out keep their drawn sticker.
     @MainActor func fetchMissing(_ items: [Item]) async {
-        for item in items where image(for: item.id) == nil {
+        // A basic item never has a cut-out of its own (see image(for:)), even if an old file shares its id.
+        for item in items where item.isBasic || image(for: item.id) == nil {
             guard let url = remoteFile(for: item), remoteImage(for: item) == nil,
                   fetching.insert(url.lastPathComponent).inserted else { continue }
             defer { fetching.remove(url.lastPathComponent) }
@@ -78,6 +81,12 @@ final class StickerStore: ObservableObject {
             remoteCache.setObject(sticker, forKey: url.lastPathComponent as NSString)
             version += 1
         }
+    }
+
+    /// Forgets the cut-out of a deleted item, so a later item with the same id does not show it.
+    func remove(for id: Int) {
+        cache.removeObject(forKey: id as NSNumber)
+        try? FileManager.default.removeItem(at: file(id))
     }
 
     func save(_ image: UIImage, for id: Int) {

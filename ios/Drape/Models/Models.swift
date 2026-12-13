@@ -4,6 +4,15 @@ enum Slot: String, Codable, CaseIterable {
     case top, bottom, shoes
 }
 
+/// Whose wardrobe the app shows: men's or women's clothes. Unisex pieces show in both.
+enum Profile: String, CaseIterable {
+    case men, women
+
+    var title: String { self == .men ? "Men" : "Women" }
+    var icon: String { self == .men ? "figure.stand" : "figure.stand.dress" }
+    var other: Profile { self == .men ? .women : .men }
+}
+
 struct Item: Codable, Identifiable, Hashable {
     let id: Int
     var slot: Slot
@@ -11,10 +20,13 @@ struct Item: Codable, Identifiable, Hashable {
     var colorName: String
     var colorHex: String
     var source: String
+    /// men, women or unisex. Older servers send none: treated as unisex.
+    var gender: String?
     var imagePath: String?
 
     var title: String { "\(colorName.capitalized) \(category)" }
     var isBasic: Bool { source == "basic" }
+    func fits(_ profile: Profile) -> Bool { gender == nil || gender == "unisex" || gender == profile.rawValue }
 }
 
 struct Recognition: Codable {
@@ -83,10 +95,10 @@ enum Catalog {
 
     /// Which pieces suit which occasion: the same table as the backend's OCCASION_FIT (outfit/rules.py).
     static let occasionFit: [String: Set<String>] = [
-        "study": ["sweater", "hoodie", "t-shirt", "shirt", "jeans", "chinos", "sneakers", "boots"],
-        "work": ["shirt", "sweater", "jacket", "trousers", "chinos", "loafers", "boots"],
-        "walk": ["t-shirt", "hoodie", "sweater", "jeans", "chinos", "shorts", "sneakers", "boots"],
-        "date": ["shirt", "sweater", "jacket", "t-shirt", "jeans", "trousers", "chinos", "skirt", "loafers", "boots"],
-        "sport": ["hoodie", "t-shirt", "shorts", "joggers", "sneakers"],
+        "study": ["sweater", "hoodie", "t-shirt", "shirt", "cardigan", "jeans", "chinos", "skirt", "sneakers", "boots", "flats"],
+        "work": ["shirt", "blouse", "sweater", "cardigan", "jacket", "trousers", "chinos", "skirt", "loafers", "boots", "flats", "heels"],
+        "walk": ["t-shirt", "hoodie", "sweater", "cardigan", "jeans", "chinos", "shorts", "sneakers", "boots", "flats"],
+        "date": ["shirt", "blouse", "sweater", "jacket", "t-shirt", "jeans", "trousers", "chinos", "skirt", "loafers", "boots", "heels", "flats"],
+        "sport": ["hoodie", "t-shirt", "shorts", "joggers", "leggings", "sneakers"],
     ]
 }

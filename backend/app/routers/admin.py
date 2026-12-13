@@ -16,13 +16,14 @@ from ..db import get_db
 from ..ml.colors import PALETTE, dominant_color
 from ..ml.recognizer import CATEGORIES
 from ..models import Item, Look
-from ..seed import BASIC_ITEMS
+from ..seed import BASIC_ITEMS, CATEGORY_GENDER
 from .items import read_photo, remove_photo, save_photo
 
 router = APIRouter(include_in_schema=False)
 
 SLOTS = [("top", "Tops"), ("bottom", "Bottoms"), ("shoes", "Shoes")]
-SEEDED = {(slot, category, color) for slot, category, color in BASIC_ITEMS}
+SEEDED = {(slot, category, color, gender) for slot, category, color, gender in BASIC_ITEMS}
+GENDERS = ["unisex", "men", "women"]
 
 
 def _back() -> RedirectResponse:
@@ -41,6 +42,7 @@ async def add_basic(
     photo: UploadFile = File(...),
     category: str = Form(...),
     color: str = Form("auto"),
+    gender: str = Form("auto"),
     db: Session = Depends(get_db),
 ) -> RedirectResponse:
     """A new basic item from a photo. The color is read from the photo unless one is picked."""
@@ -48,8 +50,9 @@ async def add_basic(
         raise HTTPException(422, f"Unknown category: {category}")
     data = await read_photo(photo)
     color_name, color_hex = (color, PALETTE[color]) if color in PALETTE else dominant_color(data)
+    gender = gender if gender in GENDERS else CATEGORY_GENDER.get(category, "unisex")
     db.add(Item(slot=CATEGORIES[category], category=category, color_name=color_name, color_hex=color_hex,
-                source="basic", image_path=str(save_photo(data, photo.content_type))))
+                source="basic", gender=gender, image_path=str(save_photo(data, photo.content_type))))
     db.commit()
     return _back()
 
@@ -97,7 +100,8 @@ def _item_card(item: Item) -> str:
       <div class="meta">
         <div class="name">{escape(item.color_name)} {escape(item.category)}</div>
         <div class="sub"><span class="dot" style="background:{escape(item.color_hex)}"></span>
-          {escape(item.color_hex)} · <span class="badge {badge}">{badge}</span> · #{item.id}</div>
+          {escape(item.color_hex)} · <span class="badge {badge}">{badge}</span>
+          <span class="badge">{escape(item.gender)}</span> · #{item.id}</div>
         <div class="actions">{_actions(item)}</div>
       </div>
     </div>"""
@@ -111,7 +115,7 @@ def _actions(item: Item) -> str:
           <label class="btn">{label}<input type="file" name="photo" accept="image/*" hidden
             onchange="this.form.submit()"></label></form>"""
     # A seeded basic would come back on the next start, so it only loses its photo.
-    if item.source == "basic" and (item.slot, item.category, item.color_name) in SEEDED:
+    if item.source == "basic" and (item.slot, item.category, item.color_name, item.gender) in SEEDED:
         if item.image_path:
             out += f"""<form method="post" action="/admin/items/{item.id}/remove-photo">
               <button class="btn ghost">Remove photo</button></form>"""
@@ -138,6 +142,8 @@ def _add_form() -> str:
       <input type="file" name="photo" accept="image/*" required>
       <select name="category">{cats}</select>
       <select name="color">{colors}</select>
+      <select name="gender"><option value="auto">who for: by category</option>
+        {"".join(f'<option value="{g}">{g}</option>' for g in GENDERS)}</select>
       <button class="btn solid">Add</button>
       <span class="hint">Shoot it on a plain, light background: the app cuts the background out.</span>
     </form>"""

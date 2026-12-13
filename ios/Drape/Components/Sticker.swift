@@ -6,20 +6,20 @@ import SwiftUI
 enum GarmentKind: String, CaseIterable {
     case sweater, hoodie, tee, shirt
     case jeans, wide, barrel, joggers, skirt
-    case sneakers, boots, loafers
+    case sneakers, boots, loafers, heels
 
     /// Picks the drawing for an item category from the API.
     init(slot: Slot, category: String) {
         let c = category.lowercased()
         switch slot {
         case .top:
-            self = c.contains("hood") ? .hoodie : c.contains("shirt") && !c.contains("t-") ? .shirt
+            self = c.contains("hood") ? .hoodie : (c.contains("shirt") && !c.contains("t-")) || c.contains("blouse") ? .shirt
                 : c.contains("t-shirt") || c.contains("tee") ? .tee : .sweater
         case .bottom:
-            self = c.contains("skirt") ? .skirt : c.contains("jogger") ? .joggers : c.contains("barrel") ? .barrel
+            self = c.contains("skirt") ? .skirt : c.contains("jogger") || c.contains("legging") ? .joggers : c.contains("barrel") ? .barrel
                 : c.contains("chino") || c.contains("trouser") || c.contains("wide") || c.contains("pant") ? .wide : .jeans
         case .shoes:
-            self = c.contains("boot") ? .boots : c.contains("loafer") ? .loafers : .sneakers
+            self = c.contains("boot") ? .boots : c.contains("heel") ? .heels : c.contains("loafer") || c.contains("flat") ? .loafers : .sneakers
         }
     }
 }
