@@ -7,6 +7,7 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
 
     private let manager = CLLocationManager()
     private var waiting: [CheckedContinuation<CLLocationCoordinate2D, Never>] = []
+    private var round = 0
 
     override init() {
         super.init()
@@ -27,6 +28,11 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
         return await withCheckedContinuation { cont in
             waiting.append(cont)
             if waiting.count == 1 {
+                let round = self.round
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(5))
+                    if self.round == round { self.finish(Self.fallback) }
+                }
                 if manager.authorizationStatus == .notDetermined {
                     manager.requestWhenInUseAuthorization()
                 } else {
@@ -37,6 +43,7 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
     }
 
     private func finish(_ coordinate: CLLocationCoordinate2D) {
+        round += 1
         let all = waiting
         waiting.removeAll()
         all.forEach { $0.resume(returning: coordinate) }
