@@ -56,7 +56,7 @@ struct WardrobeView: View {
                     withAnimation { searching.toggle(); if !searching { query = "" } }
                 } label: {
                     Image(systemName: searching ? "xmark" : "magnifyingglass")
-                        .font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                        .font(.outfit(16, .semibold)).foregroundStyle(Theme.ink)
                 }
                 .accessibilityLabel(searching ? "Close search" : "Search")
             }
@@ -74,7 +74,7 @@ struct WardrobeView: View {
         Color.clear.frame(height: 0)
         if searching {
             TextField("Search", text: $query)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.outfit(17, .semibold))
                 .padding(.horizontal, 16).frame(height: 44)
                 .background(Theme.card, in: Capsule())
                 .submitLabel(.search)
@@ -96,7 +96,7 @@ struct WardrobeView: View {
         let on = section == value
         return Button { section = value } label: {
             Text(title)
-                .font(.system(size: 16, weight: .bold))
+                .font(.outfit(16, .bold))
                 .foregroundStyle(on ? Theme.ink : Theme.muted)
                 .padding(.bottom, 8)
                 .overlay(alignment: .bottom) { Rectangle().fill(on ? Theme.ink : .clear).frame(height: 2) }
@@ -148,7 +148,7 @@ struct WardrobeView: View {
         let on = slot == value
         return Button { slot = value } label: {
             Text(title)
-                .font(.system(size: 13, weight: .bold))
+                .font(.outfit(13, .bold))
                 .foregroundStyle(on ? .white : Theme.soft)
                 .padding(.horizontal, 14).frame(height: 34)
                 .background(on ? AnyShapeStyle(Theme.brandGradient) : AnyShapeStyle(.white), in: Capsule())
@@ -229,7 +229,7 @@ struct WardrobeView: View {
                 let trash = CGPoint(x: frame.midX, y: frame.maxY - 70)
                 ZStack {
                     Image(systemName: "trash")
-                        .font(.system(size: 24, weight: .semibold))
+                        .font(.outfit(24, .semibold))
                         .foregroundStyle(overTrash ? .white : Theme.ink)
                         .frame(width: 64, height: 64)
                         .background(overTrash ? Color(hex: "#E5483B") : Theme.card, in: Circle())
@@ -259,7 +259,7 @@ struct WardrobeView: View {
 
     private func emptyText(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.soft)
+            .font(.outfit(15, .medium)).foregroundStyle(Theme.soft)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity).padding(.top, 50)
     }
@@ -297,8 +297,8 @@ struct FolderCard: View {
                 .overlay(FolderFront().stroke(.white.opacity(0.8), lineWidth: 1.2))
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 15, weight: .heavy)).foregroundStyle(selected ? .white : Theme.ink)
-                Text(subtitle).font(.system(size: 12, weight: .semibold)).foregroundStyle(selected ? .white.opacity(0.8) : Theme.muted)
+                Text(title).font(.outfit(15, .heavy)).foregroundStyle(selected ? .white : Theme.ink)
+                Text(subtitle).font(.outfit(12, .semibold)).foregroundStyle(selected ? .white.opacity(0.8) : Theme.muted)
             }
             .padding(14)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)

@@ -29,7 +29,7 @@ struct MatchingView: View {
                     }
                 }
                 LoadingDotsText(text: "Matching")
-                    .font(.system(size: 20, weight: .bold))
+                    .font(.outfit(20, .bold))
                     .foregroundStyle(.white)
             }
             .padding(.bottom, 40)

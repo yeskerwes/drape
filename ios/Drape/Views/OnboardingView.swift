@@ -29,7 +29,7 @@ private struct IntroOutfitPage: View {
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "arrow.right")
-                    .font(.system(size: 22, weight: .bold))
+                    .font(.outfit(22, .bold))
                     .foregroundStyle(Theme.ink)
                     .accessibilityHidden(true)
                 Spacer(minLength: 0)
@@ -44,11 +44,11 @@ private struct IntroOutfitPage: View {
             .accessibilityLabel("A photo of a navy T-shirt becomes an outfit: the T-shirt, khaki chinos and beige sneakers")
 
             Text("One photo.\nA whole outfit.")
-                .font(.system(size: 32, weight: .heavy)).kerning(-0.3)
+                .font(.outfit(32, .heavy)).kerning(-0.3)
                 .foregroundStyle(Theme.ink)
                 .padding(.top, 32)
             Text("Snap any top you own. DRAPE finds bottoms and shoes that match it and today's weather.")
-                .font(.system(size: 16, weight: .medium))
+                .font(.outfit(16, .medium))
                 .foregroundStyle(Theme.graphite)
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
@@ -67,7 +67,7 @@ private struct IntroOutfitPage: View {
     private func card<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(spacing: 6) {
             Text(label.uppercased())
-                .font(.system(size: 12, weight: .bold)).kerning(0.7)
+                .font(.outfit(12, .bold)).kerning(0.7)
                 .foregroundStyle(Theme.graphite)
             content()
         }
@@ -85,10 +85,10 @@ private struct IntroProfilePage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Who are we\ndressing?")
-                .font(.system(size: 32, weight: .heavy)).kerning(-0.3)
+                .font(.outfit(32, .heavy)).kerning(-0.3)
                 .foregroundStyle(Theme.ink)
             Text("We'll show clothes and looks for you. You can switch anytime in your Wardrobe.")
-                .font(.system(size: 15, weight: .medium))
+                .font(.outfit(15, .medium))
                 .foregroundStyle(Theme.graphite)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
@@ -101,7 +101,7 @@ private struct IntroProfilePage: View {
             .padding(.top, 28)
 
             Text("Sweaters, hoodies, T-shirts and sneakers show in both.")
-                .font(.system(size: 14, weight: .medium))
+                .font(.outfit(14, .medium))
                 .foregroundStyle(Theme.graphite)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
@@ -130,7 +130,7 @@ private struct IntroProfilePage: View {
                 sticker(pieces[2], height: 40)
                 Spacer(minLength: 0)
                 Text(profile.title)
-                    .font(.system(size: 18, weight: .heavy))
+                    .font(.outfit(18, .heavy))
                     .foregroundStyle(Theme.ink)
             }
             .padding(.vertical, 18).padding(.horizontal, 12)
@@ -142,7 +142,7 @@ private struct IntroProfilePage: View {
             .overlay(alignment: .topTrailing) {
                 if selected {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 12, weight: .heavy))
+                        .font(.outfit(12, .heavy))
                         .foregroundStyle(.white)
                         .frame(width: 26, height: 26)
                         .background(Theme.ink, in: Circle())
@@ -166,7 +166,7 @@ private func sticker(_ name: String, height: CGFloat) -> some View {
 struct WidePillStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 16, weight: .bold))
+            .font(.outfit(16, .bold))
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, minHeight: 54)
             .glossy(Capsule())

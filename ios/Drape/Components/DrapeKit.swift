@@ -52,7 +52,7 @@ struct HangTag: View {
             VStack(alignment: .leading, spacing: 2) {
                 if !label.isEmpty {
                     Text(label.uppercased())
-                        .font(.system(size: 9.5, weight: .semibold)).kerning(1.4)
+                        .font(.outfit(9.5, .semibold)).kerning(1.4)
                         .foregroundStyle(Theme.accent)
                 }
                 HStack(spacing: 6) {
@@ -60,11 +60,11 @@ struct HangTag: View {
                         Circle().fill(swatch).frame(width: 12, height: 12)
                             .overlay(Circle().stroke(Theme.ink.opacity(0.15), lineWidth: 1.5))
                     }
-                    Text(value).font(.system(size: valueSize, weight: .heavy)).foregroundStyle(Theme.ink)
+                    Text(value).font(.outfit(valueSize, .heavy)).foregroundStyle(Theme.ink)
                         .lineLimit(1).fixedSize()
                 }
                 if let detail {
-                    Text(detail).font(.caption.weight(.medium)).foregroundStyle(Theme.soft)
+                    Text(detail).font(.outfit(12, .medium)).foregroundStyle(Theme.soft)
                 }
             }
             .padding(.horizontal, 12).padding(.top, 18).padding(.bottom, 9)
@@ -221,9 +221,9 @@ struct GradientPillStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 10) {
             configuration.label
-            if arrow { Image(systemName: "arrow.right").font(.system(size: 16, weight: .bold)) }
+            if arrow { Image(systemName: "arrow.right").font(.outfit(16, .bold)) }
         }
-        .font(.system(size: 17, weight: .heavy))
+        .font(.outfit(17, .heavy))
         .foregroundStyle(.white)
         .padding(.horizontal, 26)
         .frame(minHeight: 58)
@@ -289,7 +289,7 @@ struct ProfileToggle: View {
                     Text(store.profile.title)
                 }
             }
-            .font(.system(size: 14, weight: .bold))
+            .font(.outfit(14, .bold))
             .foregroundStyle(Theme.ink)
             .padding(.horizontal, 4)
             .fixedSize()

@@ -6,7 +6,7 @@ struct PhotoTipSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Before you shoot")
-                .font(.system(size: 24, weight: .heavy)).kerning(-0.3)
+                .font(.outfit(24, .heavy)).kerning(-0.3)
                 .foregroundStyle(Theme.ink)
                 .padding(.top, 26)
 
@@ -38,7 +38,7 @@ private struct TipPair: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.system(size: 14, weight: .heavy)).foregroundStyle(Theme.ink)
+            Text(title).font(.outfit(14, .heavy)).foregroundStyle(Theme.ink)
             HStack(alignment: .top, spacing: 10) {
                 cell(ok: false, wrong.caption, wrong.photo)
                 cell(ok: true, right.caption, right.photo)
@@ -53,7 +53,7 @@ private struct TipPair: View {
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .overlay(alignment: .topLeading) { TipBadge(ok: ok).padding(8) }
             Text(caption)
-                .font(.system(size: 12, weight: .bold))
+                .font(.outfit(12, .bold))
                 .foregroundStyle(ok ? TipBadge.green : TipBadge.red)
         }
         .accessibilityElement(children: .ignore)
@@ -112,7 +112,7 @@ private struct TipBadge: View {
 
     var body: some View {
         Image(systemName: ok ? "checkmark" : "xmark")
-            .font(.system(size: 11, weight: .black))
+            .font(.outfit(11, .black))
             .foregroundStyle(.white)
             .frame(width: 22, height: 22)
             .background(ok ? Self.green : Self.red, in: Circle())

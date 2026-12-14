@@ -8,8 +8,8 @@ struct DrapeApp: App {
     init() {
         let ink = UIColor(red: 0x11 / 255, green: 0x12 / 255, blue: 0x14 / 255, alpha: 1)
         let bar = UINavigationBar.appearance()
-        bar.largeTitleTextAttributes = [.font: UIFont.systemFont(ofSize: 34, weight: .heavy), .foregroundColor: ink]
-        bar.titleTextAttributes = [.font: UIFont.systemFont(ofSize: 17, weight: .bold), .foregroundColor: ink]
+        bar.largeTitleTextAttributes = [.font: Outfit.ui(34, .heavy), .foregroundColor: ink]
+        bar.titleTextAttributes = [.font: Outfit.ui(17, .bold), .foregroundColor: ink]
     }
 
     var body: some Scene {
@@ -17,6 +17,7 @@ struct DrapeApp: App {
             ZStack {
                 RootView()
                     .environmentObject(store)
+                    .font(.outfit(17))
                 if showSplash {
                     SplashView { withAnimation(.easeOut(duration: 0.4)) { showSplash = false } }
                         .transition(.opacity)

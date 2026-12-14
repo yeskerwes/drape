@@ -39,11 +39,11 @@ struct CarouselRow: View {
                 HStack(spacing: 8) {
                     (Text(items[index % n].title).foregroundStyle(Theme.ink)
                      + Text("  ·  \(index % n + 1)/\(n)").foregroundStyle(Theme.muted))
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.outfit(14, .bold))
                     if let t = tag?(index % n) { MatchTag(text: t) }
                 }
             } else {
-                Text("No \(label) yet").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.muted)
+                Text("No \(label) yet").font(.outfit(14, .semibold)).foregroundStyle(Theme.muted)
             }
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: index)
@@ -68,7 +68,7 @@ struct CarouselRow: View {
     private func arrow(_ icon: String, _ a11y: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 16, weight: .bold))
+                .font(.outfit(16, .bold))
                 .foregroundStyle(Theme.deep)
                 .frame(width: 44, height: 44)
                 .background(Theme.card, in: Circle())
@@ -83,7 +83,7 @@ struct MatchTag: View {
     var body: some View {
         let best = text == "Best match"
         Text(text)
-            .font(.system(size: 10, weight: .heavy))
+            .font(.outfit(10, .heavy))
             .foregroundStyle(best ? Theme.accent : Theme.soft)
             .padding(.horizontal, 8).padding(.vertical, 3)
             .background(best ? Color(hex: "#E8E9EC") : Color(hex: "#F1F2F4"), in: Capsule())
@@ -97,7 +97,7 @@ struct OccasionTag: View {
     var body: some View {
         let c = Theme.occasionColors(occasion)
         Text(occasion.capitalized)
-            .font(.system(size: size, weight: .bold))
+            .font(.outfit(size, .bold))
             .foregroundStyle(c.fg)
             .padding(.horizontal, size * 0.82)
             .padding(.vertical, size * 0.36)
@@ -114,12 +114,12 @@ struct EditorHeader: View {
     var body: some View {
         HStack {
             Button("Cancel", action: onCancel)
-                .font(.system(size: 16, weight: .bold))
+                .font(.outfit(16, .bold))
                 .foregroundStyle(Theme.accent)
             Spacer()
             Button(action: { onShuffle?() }) {
                 Image(systemName: "shuffle")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.outfit(17, .semibold))
                     .foregroundStyle(Theme.accent)
                     .frame(width: 44, height: 44)
                     .background(Theme.tint, in: Circle())
@@ -127,7 +127,7 @@ struct EditorHeader: View {
             .accessibilityLabel("Shuffle")
             .opacity(onShuffle == nil ? 0 : 1)
         }
-        .overlay(Text(title).font(.system(size: 18, weight: .heavy)).foregroundStyle(Theme.ink))
+        .overlay(Text(title).font(.outfit(18, .heavy)).foregroundStyle(Theme.ink))
         .padding(.horizontal, 20)
         .frame(height: 56)
     }
@@ -142,7 +142,7 @@ struct BackHeader<Trailing: View>: View {
         HStack {
             Button { dismiss() } label: {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 17, weight: .bold))
+                    .font(.outfit(17, .bold))
                     .foregroundStyle(Theme.ink)
                     .frame(width: 44, height: 44)
                     .background(Theme.card, in: Circle())
@@ -152,7 +152,7 @@ struct BackHeader<Trailing: View>: View {
             Spacer()
             trailing
         }
-        .overlay(Text(title).font(.system(size: 18, weight: .heavy)).foregroundStyle(Theme.ink).lineLimit(1).padding(.horizontal, 60))
+        .overlay(Text(title).font(.outfit(18, .heavy)).foregroundStyle(Theme.ink).lineLimit(1).padding(.horizontal, 60))
         .padding(.horizontal, 20)
         .frame(height: 56)
     }
@@ -179,7 +179,7 @@ extension View {
 struct SoftPillStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 16, weight: .bold))
+            .font(.outfit(16, .bold))
             .foregroundStyle(Theme.accent)
             .padding(.horizontal, 22)
             .frame(minHeight: 54)

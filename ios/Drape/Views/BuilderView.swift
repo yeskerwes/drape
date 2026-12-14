@@ -22,10 +22,10 @@ struct BuilderView: View {
                 ItemSticker(item: top).frame(height: 150)
                 HStack(spacing: 8) {
                     (Text(top.title).foregroundStyle(Theme.ink) + Text("  ·  your top").foregroundStyle(Theme.muted))
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.outfit(14, .bold))
                     Button(action: onChangeTop) {
                         Label("Change", systemImage: "camera")
-                            .font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.accent)
+                            .font(.outfit(12, .bold)).foregroundStyle(Theme.accent)
                             .padding(.horizontal, 12).frame(height: 28)
                             .background(Theme.tint, in: Capsule())
                     }
@@ -42,7 +42,7 @@ struct BuilderView: View {
                 CarouselRow(items: shoes.map(\.item), index: $s, height: 104, label: "shoes", tag: { tag(shoes[$0]) })
                 if let why = bottoms[safe: b]?.reason {
                     Label(why, systemImage: "sparkles")
-                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.soft)
+                        .font(.outfit(13, .semibold)).foregroundStyle(Theme.soft)
                         .padding(.top, 10).padding(.horizontal, 24)
                 }
             }
@@ -119,7 +119,7 @@ struct SaveLookView: View {
 
             SectionLabel("Name").padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 8)
             TextField("e.g. Library day", text: $name)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.outfit(17, .semibold))
                 .focused($nameFocused)
                 .submitLabel(.done)
                 .padding(.horizontal, 16).frame(height: 54)
@@ -134,7 +134,7 @@ struct SaveLookView: View {
                     let on = occasion == o
                     let c = Theme.occasionColors(o)
                     Button(o.capitalized) { occasion = o }
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.outfit(15, .bold))
                         .foregroundStyle(on ? c.fg : Theme.soft)
                         .frame(maxWidth: .infinity, minHeight: 48)
                         .background(on ? c.bg : Theme.card, in: RoundedRectangle(cornerRadius: 18))

@@ -22,11 +22,11 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)))
-                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.graphite)
+                    .font(.outfit(15, .semibold)).foregroundStyle(Theme.graphite)
                 Spacer()
                 if let look, let bad = misfit(look) {
                     Image(systemName: bad.hot ? "sun.max.fill" : "snowflake")
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.outfit(15, .bold))
                         .foregroundStyle(.white)
                         .frame(width: 34, height: 34)
                         .background(Color(hex: "#E5484D"), in: Circle())
@@ -66,7 +66,7 @@ struct TodayView: View {
                 .foregroundStyle(weather.icon.hasPrefix("sun") ? Theme.ink : Theme.graphite)
             Text("\(Int(weather.temperatureC.rounded()))°").monospacedDigit()
         }
-        .font(.system(size: 17, weight: .heavy)).foregroundStyle(Theme.ink)
+        .font(.outfit(17, .heavy)).foregroundStyle(Theme.ink)
         .padding(.horizontal, 12).padding(.vertical, 6)
         .background(Theme.card, in: Capsule())
         .accessibilityElement(children: .ignore)
@@ -104,12 +104,12 @@ struct TodayView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 10) {
-                    Text(look.name).font(.system(size: 26, weight: .heavy)).kerning(-0.3)
+                    Text(look.name).font(.outfit(26, .heavy)).kerning(-0.3)
                         .foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.8)
                     OccasionTag(occasion: look.occasion, size: 12)
                 }
                 piecesLine(look)
-                    .font(.system(size: 14, weight: .medium)).lineLimit(1)
+                    .font(.outfit(14, .medium)).lineLimit(1)
             }
             .padding(.horizontal, 26)
             .id(look.id)
@@ -119,7 +119,7 @@ struct TodayView: View {
                 HStack(spacing: 12) {
                     pagerButton("chevron.left", "Previous look") { step(-1) }
                     Text("\(index % count + 1) of \(count)")
-                        .font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.graphite)
+                        .font(.outfit(14, .bold)).foregroundStyle(Theme.graphite)
                         .monospacedDigit()
                         .frame(maxWidth: .infinity)
                     pagerButton("chevron.right", "Next look") { step(1) }
@@ -135,7 +135,7 @@ struct TodayView: View {
     private func pagerButton(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 17, weight: .bold))
+                .font(.outfit(17, .bold))
                 .foregroundStyle(Theme.ink)
                 .frame(width: 44, height: 44)
                 .background(Theme.card, in: Circle())
@@ -156,7 +156,7 @@ struct TodayView: View {
                 ghost(.sweater, x: 70, y: -40, height: 150)
                 ghost(.sneakers, x: 70, y: 100, height: 80)
                 Text("No looks yet")
-                    .font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.soft)
+                    .font(.outfit(13, .bold)).foregroundStyle(Theme.soft)
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .background(Theme.card, in: Capsule())
                     .frame(maxHeight: .infinity, alignment: .top)
@@ -167,9 +167,9 @@ struct TodayView: View {
             .overlay(RoundedRectangle(cornerRadius: 40).stroke(Color(hex: "#C4C4C1"), style: StrokeStyle(lineWidth: 2, dash: [6, 6])))
             .padding(.horizontal, 20).padding(.top, 16)
 
-            Text("Snap your first top").font(.system(size: 22, weight: .heavy)).foregroundStyle(Theme.ink).padding(.top, 20)
+            Text("Snap your first top").font(.outfit(22, .heavy)).foregroundStyle(Theme.ink).padding(.top, 20)
             Text("Take a photo of a sweater or tee — we’ll match the rest for you.")
-                .font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.soft)
+                .font(.outfit(15, .medium)).foregroundStyle(Theme.soft)
                 .multilineTextAlignment(.center).padding(.horizontal, 28).padding(.top, 6)
             Button(action: onSnap) { Label("Snap a top", systemImage: "camera.fill") }
                 .buttonStyle(WidePillStyle())

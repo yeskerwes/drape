@@ -67,7 +67,7 @@ extension Color {
 struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .font(.outfit(17, .semibold))
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, minHeight: 56)
             .glossy(RoundedRectangle(cornerRadius: 18))

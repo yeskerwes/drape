@@ -72,7 +72,7 @@ struct CaptureFlow: View {
             HStack {
                 circleButton("xmark", "Close") { close(saved: false) }
                 Spacer()
-                Text("Snap a top").font(.system(size: 18, weight: .heavy)).foregroundStyle(Theme.ink)
+                Text("Snap a top").font(.outfit(18, .heavy)).foregroundStyle(Theme.ink)
                 Spacer()
                 circleButton("bolt", "Flash") {}.hidden()
             }
@@ -83,13 +83,13 @@ struct CaptureFlow: View {
                 FrameCorners().padding(.horizontal, 36).padding(.vertical, 74)
                 VStack {
                     Text("Place the top inside the frame")
-                        .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                        .font(.outfit(14, .bold)).foregroundStyle(.white)
                         .padding(.horizontal, 16).padding(.vertical, 9)
                         .background(Theme.ink.opacity(0.55), in: Capsule())
                         .padding(.top, 20)
                     Spacer()
                     Text("One item · plain background · good light")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.outfit(13, .semibold))
                         .foregroundStyle(liveCamera.state == .running ? .white : Theme.ink.opacity(0.6))
                         .shadow(color: .black.opacity(liveCamera.state == .running ? 0.4 : 0), radius: 4)
                         .padding(.bottom, 22)
@@ -97,7 +97,7 @@ struct CaptureFlow: View {
                 if working {
                     VStack(spacing: 12) {
                         ProgressView().controlSize(.large).tint(Theme.accent)
-                        Text("Cutting it out…").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.ink)
+                        Text("Cutting it out…").font(.outfit(15, .bold)).foregroundStyle(Theme.ink)
                     }
                     .padding(28)
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24))
@@ -108,7 +108,7 @@ struct CaptureFlow: View {
             HStack {
                 PhotosPicker(selection: $galleryPick, matching: .images) {
                     Image(systemName: "photo.on.rectangle")
-                        .font(.system(size: 20, weight: .semibold)).foregroundStyle(Theme.accent)
+                        .font(.outfit(20, .semibold)).foregroundStyle(Theme.accent)
                         .frame(width: 56, height: 56)
                         .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
                         .shadow(color: Theme.accent.opacity(0.12), radius: 10, y: 8)
@@ -157,14 +157,14 @@ struct CaptureFlow: View {
             shape.fill(Color(hex: "#D7C6AE"))
                 .overlay {
                     VStack(spacing: 10) {
-                        Text("Camera access is off").font(.system(size: 16, weight: .heavy)).foregroundStyle(Theme.ink)
+                        Text("Camera access is off").font(.outfit(16, .heavy)).foregroundStyle(Theme.ink)
                         Text("Turn it on in Settings, or pick a photo from the gallery.")
-                            .font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.soft)
+                            .font(.outfit(14, .medium)).foregroundStyle(Theme.soft)
                             .multilineTextAlignment(.center)
                         Button("Open Settings") {
                             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                         }
-                        .font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                        .font(.outfit(14, .bold)).foregroundStyle(.white)
                         .padding(.horizontal, 16).frame(height: 38)
                         .background(Theme.ink, in: Capsule())
                     }
@@ -178,7 +178,7 @@ struct CaptureFlow: View {
 
     private func circleButton(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.ink)
+            Image(systemName: icon).font(.outfit(17, .bold)).foregroundStyle(Theme.ink)
                 .frame(width: 44, height: 44)
                 .background(Theme.card, in: Circle())
                 .shadow(color: Theme.accent.opacity(0.12), radius: 8, y: 6)
@@ -246,7 +246,7 @@ struct RecognizedView: View {
                         .symbolRenderingMode(.palette).foregroundStyle(.white, Color(hex: "#2F7D4B"))
                     Text(badgeText)
                 }
-                    .font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.ink)
+                    .font(.outfit(13, .bold)).foregroundStyle(Theme.ink)
                     .padding(.horizontal, 12).padding(.vertical, 8)
                     .background(Theme.card, in: Capsule())
                     .shadow(color: .black.opacity(0.1), radius: 9, y: 8)
@@ -263,7 +263,7 @@ struct RecognizedView: View {
                     ForEach(types, id: \.category) { t in
                         let on = item.category.lowercased() == t.category
                         Button(t.label) { fix(category: t.category) }
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.outfit(14, .bold))
                             .foregroundStyle(on ? .white : Theme.soft)
                             .padding(.horizontal, 15).frame(height: 38)
                             .background(on ? Theme.accent : Color(hex: "#EDEEF0"), in: Capsule())
@@ -272,7 +272,7 @@ struct RecognizedView: View {
                 }
                 HStack(spacing: 0) {
                     SectionLabel("Color · ")
-                    Text(item.colorName.capitalized).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.ink)
+                    Text(item.colorName.capitalized).font(.outfit(14, .bold)).foregroundStyle(Theme.ink)
                 }
                 .padding(.top, 6)
                 HStack(spacing: 10) {
@@ -289,7 +289,7 @@ struct RecognizedView: View {
                     }
                 }
                 Text("Wrong? Tap the right type or color.")
-                    .font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.soft)
+                    .font(.outfit(13, .medium)).foregroundStyle(Theme.soft)
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -335,7 +335,7 @@ struct SectionLabel: View {
     init(_ text: String) { self.text = text }
     var body: some View {
         Text(text.uppercased())
-            .font(.system(size: 12, weight: .bold)).kerning(1.4)
+            .font(.outfit(12, .bold)).kerning(1.4)
             .foregroundStyle(Theme.muted)
     }
 }

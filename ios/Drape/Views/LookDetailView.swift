@@ -61,9 +61,9 @@ struct LookDetailView: View {
                 .frame(width: 52, height: 52)
                 .background(Color(hex: "#F1F2F4"), in: RoundedRectangle(cornerRadius: 14))
             VStack(alignment: .leading, spacing: 1) {
-                Text(item.title).font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.ink)
+                Text(item.title).font(.outfit(15, .bold)).foregroundStyle(Theme.ink)
                 Text(item.isBasic ? "\(kind) · starter set" : "\(kind) · your photo")
-                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted)
+                    .font(.outfit(12, .semibold)).foregroundStyle(Theme.muted)
             }
             Spacer()
         }
@@ -79,16 +79,16 @@ struct WhyItWorks: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Why it works").font(.system(size: 17, weight: .heavy)).foregroundStyle(Theme.ink)
+            Text("Why it works").font(.outfit(17, .heavy)).foregroundStyle(Theme.ink)
             ForEach(points, id: \.self) { p in
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: icon(p.kind))
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.outfit(14, .semibold))
                         .foregroundStyle(p.good ? Color(hex: "#2F7D4B") : Color(hex: "#B86A1E"))
                         .frame(width: 30, height: 30)
                         .background((p.good ? Color(hex: "#E3F6E8") : Color(hex: "#FCEBD9")), in: Circle())
                     Text(p.text)
-                        .font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink)
+                        .font(.outfit(15, .medium)).foregroundStyle(Theme.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 5)
                     Spacer(minLength: 0)
@@ -178,13 +178,13 @@ struct OccasionChips: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Occasion").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.graphite)
+            Text("Occasion").font(.outfit(13, .bold)).foregroundStyle(Theme.graphite)
             HStack(spacing: 6) {
                 ForEach(Catalog.occasions, id: \.self) { o in
                     let on = selection == o
                     let c = Theme.occasionColors(o)
                     Button(o.capitalized) { selection = o }
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.outfit(14, .bold))
                         .foregroundStyle(on ? c.fg : Theme.graphite)
                         .lineLimit(1).minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, minHeight: 44)

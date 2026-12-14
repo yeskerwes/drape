@@ -23,6 +23,13 @@ targets:
       path: Drape/Info.plist
       properties:
         UILaunchScreen: {}
+        UIAppFonts:
+          - Outfit-Regular.ttf
+          - Outfit-Medium.ttf
+          - Outfit-SemiBold.ttf
+          - Outfit-Bold.ttf
+          - Outfit-ExtraBold.ttf
+          - Outfit-Black.ttf
         NSCameraUsageDescription: DRAPE uses the camera to add clothes to your wardrobe.
         NSPhotoLibraryUsageDescription: DRAPE lets you add clothes from your photos.
         NSLocationWhenInUseUsageDescription: DRAPE uses your location to check today's weather and pick clothes for it.
