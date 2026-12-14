@@ -66,5 +66,6 @@ The simulator connects to `http://localhost:8000`. On a real iPhone set `API_HOS
 | PATCH | `/items/{id}` | Change category or color |
 | GET | `/recommend?top_id=…&gender=women` | Bottoms and shoes for a top |
 | GET | `/today?lat=…&lon=…` | Weather and look of the day |
+| GET | `/today/looks?lat=…&lon=…&gender=men` | Weather and saved looks sorted by how well they fit it |
 | GET/POST | `/looks` | Saved looks |
 | PUT | `/looks/{id}` | Update a look |

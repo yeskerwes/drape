@@ -67,9 +67,39 @@ struct Recommendation: Codable {
     let shoes: [Suggestion]
 }
 
-struct Weather: Codable {
+struct Weather: Codable, Equatable {
     let temperatureC: Double
     let description: String
+    var code: Int?
+
+    var icon: String {
+        switch code ?? -1 {
+        case 0: "sun.max.fill"
+        case 1, 2: "cloud.sun.fill"
+        case 3: "cloud.fill"
+        case 45, 48: "cloud.fog.fill"
+        case 51...67, 80...82: "cloud.rain.fill"
+        case 71...77, 85, 86: "cloud.snow.fill"
+        case 95...99: "cloud.bolt.rain.fill"
+        default: "thermometer.medium"
+        }
+    }
+}
+
+struct LookFit: Codable {
+    let lookId: Int
+    let score: Double
+    let reason: String?
+    var issue: String?
+    var badSlots: [String]?
+
+    var hot: Bool { issue == "hot" }
+    var label: String { hot ? "too hot for today" : "too cold for today" }
+}
+
+struct TodayLooks: Codable {
+    let weather: Weather?
+    let looks: [LookFit]
 }
 
 struct Today: Codable {

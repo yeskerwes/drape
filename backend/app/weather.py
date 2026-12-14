@@ -22,5 +22,6 @@ async def current_weather(lat: float, lon: float) -> Weather | None:
         return None
     return Weather(
         temperature_c=float(cur["temperature_2m"]),
-        description=CODES.get(int(cur["weather_code"]), "—"),
+        description=CODES.get(int(cur["weather_code"]), "Unknown"),
+        code=int(cur["weather_code"]),
     )

@@ -4,18 +4,39 @@ struct TodayView: View {
     var onSnap: () -> Void
     @EnvironmentObject private var store: WardrobeStore
     @State private var index = 0
-    @State private var picked = false
+    @State private var weather: Weather?
+    @State private var fits: [Int: LookFit] = [:]
+    @State private var order: [Int] = []
+
+    private var looks: [Look] {
+        let rank = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
+        return store.visibleLooks.sorted { (rank[$0.id] ?? .max) < (rank[$1.id] ?? .max) }
+    }
 
     private var look: Look? {
-        store.visibleLooks.isEmpty ? nil : store.visibleLooks[index % store.visibleLooks.count]
+        looks.isEmpty ? nil : looks[index % looks.count]
     }
 
     var body: some View {
         ScrollView {
         VStack(alignment: .leading, spacing: 0) {
-            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)))
-                .font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.graphite)
-                .padding(.horizontal, 16)
+            HStack {
+                Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)))
+                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.graphite)
+                Spacer()
+                if let look, let bad = misfit(look) {
+                    Image(systemName: bad.hot ? "sun.max.fill" : "snowflake")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 34, height: 34)
+                        .background(Color(hex: "#E5484D"), in: Circle())
+                        .transition(.scale.combined(with: .opacity))
+                        .accessibilityLabel("This look is \(bad.label)")
+                }
+                if let weather { weatherChip(weather) }
+            }
+            .padding(.horizontal, 16)
+            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: look.map { misfit($0) != nil })
 
             if let look { lookCard(look) } else { empty }
         }
@@ -26,22 +47,54 @@ struct TodayView: View {
         .navigationTitle("Your look today")
         .toolbarTitleDisplayMode(.inlineLarge)
         .navigationDestination(for: Look.self) { LookDetailView(look: $0) }
-        .onChange(of: store.profile) { index = 0 }
-        .onAppear {
-            guard !picked, store.visibleLooks.count > 1 else { return }
-            picked = true
-            index = Int.random(in: 0..<store.visibleLooks.count)
+        .task(id: "\(store.profile.rawValue)-\(store.looks.count)") { await loadWeather() }
+    }
+
+    private func loadWeather() async {
+        let at = await LocationProvider.shared.coordinate()
+        guard let result = try? await APIClient.shared.todayLooks(lat: at.latitude, lon: at.longitude, profile: store.profile) else { return }
+        weather = result.weather
+        fits = Dictionary(result.looks.map { ($0.lookId, $0) }, uniquingKeysWith: { a, _ in a })
+        order = result.looks.map(\.lookId)
+        index = 0
+    }
+
+    private func weatherChip(_ weather: Weather) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: weather.icon)
+                .symbolRenderingMode(weather.icon.hasPrefix("sun") ? .multicolor : .hierarchical)
+                .foregroundStyle(weather.icon.hasPrefix("sun") ? Theme.ink : Theme.graphite)
+            Text("\(Int(weather.temperatureC.rounded()))°").monospacedDigit()
         }
+        .font(.system(size: 17, weight: .heavy)).foregroundStyle(Theme.ink)
+        .padding(.horizontal, 12).padding(.vertical, 6)
+        .background(Theme.card, in: Capsule())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(Int(weather.temperatureC.rounded())) degrees, \(weather.description)")
+    }
+
+    private func piecesLine(_ look: Look) -> Text {
+        let bad = misfit(look)
+        let parts = [("top", look.top), ("bottom", look.bottom), ("shoes", look.shoes)].map { slot, item in
+            let off = bad?.badSlots?.contains(slot) == true
+            return Text(item.title).foregroundStyle(off ? Color(hex: "#A3A3A0") : Theme.graphite)
+        }
+        return parts.dropFirst().reduce(parts[0]) { $0 + Text(" · ").foregroundStyle(Theme.graphite) + $1 }
+    }
+
+    private func misfit(_ look: Look) -> LookFit? {
+        guard let fit = fits[look.id], fit.issue != nil else { return nil }
+        return fit
     }
 
     private func lookCard(_ look: Look) -> some View {
-        let count = store.visibleLooks.count
+        let count = looks.count
         return VStack(alignment: .leading, spacing: 0) {
-            NavigationLink(value: look) { FlatLay(look: look) }
+            NavigationLink(value: look) { FlatLay(look: look, misfit: misfit(look)) }
                 .buttonStyle(.plain)
                 .aspectRatio(390 / 410, contentMode: .fit)
                 .padding(.top, 6)
-                .accessibilityLabel("\(look.name): \([look.top, look.bottom, look.shoes].map(\.title).joined(separator: ", "))")
+                .accessibilityLabel("\(look.name): \([look.top, look.bottom, look.shoes].map(\.title).joined(separator: ", "))\(misfit(look).map { ". Some pieces are \($0.label)" } ?? "")")
                 .accessibilityHint("Opens the look")
                 .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { v in
                     guard abs(v.translation.width) > abs(v.translation.height) else { return }
@@ -55,8 +108,8 @@ struct TodayView: View {
                         .foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.8)
                     OccasionTag(occasion: look.occasion, size: 12)
                 }
-                Text([look.top, look.bottom, look.shoes].map(\.title).joined(separator: " · "))
-                    .font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.graphite).lineLimit(1)
+                piecesLine(look)
+                    .font(.system(size: 14, weight: .medium)).lineLimit(1)
             }
             .padding(.horizontal, 26)
             .id(look.id)
@@ -92,8 +145,8 @@ struct TodayView: View {
     }
 
     private func step(_ by: Int) {
-        guard store.visibleLooks.count > 1 else { return }
-        index = (index + by + store.visibleLooks.count) % store.visibleLooks.count
+        guard looks.count > 1 else { return }
+        index = (index + by + looks.count) % looks.count
     }
 
     private var empty: some View {
@@ -134,14 +187,15 @@ struct TodayView: View {
 
 private struct FlatLay: View {
     let look: Look
+    var misfit: LookFit?
 
     var body: some View {
         GeometryReader { geo in
             let k = min(geo.size.width / 390, geo.size.height / 410)
             ZStack(alignment: .topLeading) {
-                piece(look.bottom, x: 224, y: 30, w: 124, h: 250, angle: 4, k: k)
-                piece(look.top, x: 20, y: 12, w: 196, h: 220, angle: -5, k: k)
-                piece(look.shoes, x: 92, y: 282, w: 196, h: 112, angle: -3, k: k)
+                piece(look.bottom, slot: "bottom", x: 224, y: 30, w: 124, h: 250, angle: 4, k: k)
+                piece(look.top, slot: "top", x: 20, y: 12, w: 196, h: 220, angle: -5, k: k)
+                piece(look.shoes, slot: "shoes", x: 92, y: 282, w: 196, h: 112, angle: -3, k: k)
             }
             .frame(width: 390 * k, height: 410 * k, alignment: .topLeading)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -152,11 +206,15 @@ private struct FlatLay: View {
         .contentShape(Rectangle())
     }
 
-    private func piece(_ item: Item, x: CGFloat, y: CGFloat, w: CGFloat, h: CGFloat, angle: Double, k: CGFloat) -> some View {
-        ItemSticker(item: item)
+    private func piece(_ item: Item, slot: String, x: CGFloat, y: CGFloat, w: CGFloat, h: CGFloat, angle: Double, k: CGFloat) -> some View {
+        let bad = misfit?.badSlots?.contains(slot) == true
+        return ItemSticker(item: item)
             .frame(width: w * k, height: h * k)
             .shadow(color: Theme.shadowInk.opacity(0.12), radius: 6, y: 8)
+            .grayscale(bad ? 1 : 0)
+            .opacity(bad ? 0.45 : 1)
             .rotationEffect(.degrees(angle))
             .offset(x: x * k, y: y * k)
     }
 }
+

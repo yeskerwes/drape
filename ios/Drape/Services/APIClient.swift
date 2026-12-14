@@ -111,6 +111,13 @@ final class APIClient {
         return try await send(URLRequest(url: url))
     }
 
+    func todayLooks(lat: Double, lon: Double, profile: Profile) async throws -> TodayLooks {
+        var url = baseURL.appending(path: "today/looks")
+        url.append(queryItems: [URLQueryItem(name: "lat", value: String(lat)), URLQueryItem(name: "lon", value: String(lon)),
+                                URLQueryItem(name: "gender", value: profile.rawValue)])
+        return try await send(URLRequest(url: url))
+    }
+
     func today(lat: Double, lon: Double) async throws -> Today {
         var url = baseURL.appending(path: "today")
         url.append(queryItems: [URLQueryItem(name: "lat", value: String(lat)), URLQueryItem(name: "lon", value: String(lon))])

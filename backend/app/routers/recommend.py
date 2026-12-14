@@ -5,9 +5,9 @@ from sqlalchemy import select, true
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Item
+from ..models import Item, Look
 from ..outfit.rules import Piece, score, weather_score
-from ..schemas import ItemOut, Recommendation, Suggestion, TodayOut, Weather
+from ..schemas import ItemOut, LookFit, Recommendation, Suggestion, TodayLooksOut, TodayOut, Weather
 from ..weather import current_weather
 
 router = APIRouter(tags=["outfits"])
@@ -72,3 +72,27 @@ async def today(lat: float, lon: float, occasion: str = "everyday", gender: Prof
     top_s = Suggestion(item=ItemOut.model_validate(best_top), score=1.0, reason=f"Picked for {temp:.0f}°.")
     explanation = " ".join(dict.fromkeys(s.reason for s in (bottom, shoes) if s))
     return TodayOut(weather=weather, top=top_s, bottom=bottom, shoes=shoes, explanation=explanation)
+
+
+def look_fit(look: Look, temp: float | None) -> LookFit:
+    scores = [weather_score(p.category, temp) for p in (look.top, look.bottom, look.shoes)]
+    worst = min(scores, key=lambda x: x[0])
+    reason = worst[1] or next((r for _, r in scores if r), None)
+    bad = [slot for slot, (x, _) in zip(("top", "bottom", "shoes"), scores) if x < 0.5]
+    issue = ("cold" if temp is not None and temp < 8 else "hot") if bad else None
+    return LookFit(look_id=look.id, score=round(sum(x for x, _ in scores) / 3, 3), reason=reason,
+                   issue=issue, bad_slots=bad)
+
+
+@router.get("/today/looks", response_model=TodayLooksOut)
+async def today_looks(lat: float, lon: float, gender: Profile | None = None,
+                      db: Session = Depends(get_db)) -> TodayLooksOut:
+    weather = await current_weather(lat, lon)
+    temp = weather.temperature_c if weather else None
+    allowed = {profile for profile in (gender, "unisex")} if gender else None
+    looks = [
+        look for look in db.scalars(select(Look))
+        if allowed is None or all(p.gender in allowed for p in (look.top, look.bottom, look.shoes))
+    ]
+    fits = sorted((look_fit(look, temp) for look in looks), key=lambda f: f.score, reverse=True)
+    return TodayLooksOut(weather=weather, looks=fits)

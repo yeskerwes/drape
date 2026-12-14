@@ -76,6 +76,20 @@ class Recommendation(BaseModel):
 class Weather(BaseModel):
     temperature_c: float
     description: str
+    code: int | None = None
+
+
+class LookFit(BaseModel):
+    look_id: int
+    score: float
+    reason: str | None
+    issue: Literal["cold", "hot"] | None = None
+    bad_slots: list[str] = []
+
+
+class TodayLooksOut(BaseModel):
+    weather: Weather | None
+    looks: list[LookFit]
 
 
 class TodayOut(BaseModel):

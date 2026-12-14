@@ -25,6 +25,7 @@ targets:
         UILaunchScreen: {}
         NSCameraUsageDescription: DRAPE uses the camera to add clothes to your wardrobe.
         NSPhotoLibraryUsageDescription: DRAPE lets you add clothes from your photos.
+        NSLocationWhenInUseUsageDescription: DRAPE uses your location to check today's weather and pick clothes for it.
         APIHost: $(API_HOST)
         NSLocalNetworkUsageDescription: DRAPE talks to its server on your Mac over Wi-Fi.
         NSAppTransportSecurity:
